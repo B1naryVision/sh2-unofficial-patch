@@ -310,19 +310,26 @@ bool replayFlyStateView(const ReplayFlyField **entries, uint32_t *count) {
 static const uintptr_t NET_MGR_RVA = 0x17e6a30;
 static const uint32_t END_JOB_VTABLE_RVA = 0x5f32b0;
 static const uint32_t QUEUE_JOB_ITEMS_MAX = 4096;
+static const uint32_t QUEUE_UNKNOWN = 0xffffffffu;
+// The per-peer job queues: a std::map<peer id, JobQueue *> at NetGameMgr+0x4c,
+// head node at +0x50. VC10 tree node: left +0, parent +4, right +8, key +0xc,
+// queue +0x10, isnil byte +0x15 (the iterator increment at VA 0x75b0c0). The
+// local queue (NetGameMgr+0x10) is one of its values.
+static const uint32_t PEER_MAP_HEAD_OFF = 0x50;
+static const uint32_t NODE_QUEUE_OFF = 0x10;
+static const uint32_t NODE_ISNIL_OFF = 0x15;
+static const uint32_t PEER_NODES_MAX = 64;
 
-uint32_t replayNetQueuedCommands() {
-    const uint32_t unknown = 0xffffffffu;
-    const uintptr_t base = exeBase();
-    const uintptr_t mgr = base + NET_MGR_RVA;
-
-    if (!observerReadable(mgr + 0x10, 0x14)) {
-        return unknown;
+// Non-EndJob commands in one job queue: a ring of 0x18-byte job entries
+// {vector begin, end, ..}, storage +0x0..+0x4, cursor +0x8, count +0x10.
+static uint32_t queueCommands(uintptr_t base, uintptr_t queue) {
+    if (!observerReadable(queue, 0x14)) {
+        return QUEUE_UNKNOWN;
     }
 
-    const uintptr_t storageBegin = load32(mgr + 0x10), storageEnd = load32(mgr + 0x14);
-    uintptr_t cursor = load32(mgr + 0x18);
-    const uint32_t count = load32(mgr + 0x20);
+    const uintptr_t storageBegin = load32(queue), storageEnd = load32(queue + 4);
+    uintptr_t cursor = load32(queue + 8);
+    const uint32_t count = load32(queue + 0x10);
 
     if (!count) {
         return 0;
@@ -332,7 +339,7 @@ uint32_t replayNetQueuedCommands() {
         count > (storageEnd - storageBegin) / 0x18 || cursor < storageBegin ||
         cursor >= storageEnd || (cursor - storageBegin) % 0x18 != 0 ||
         !observerReadable(storageBegin, storageEnd - storageBegin)) {
-        return unknown;
+        return QUEUE_UNKNOWN;
     }
 
     uint32_t pending = 0;
@@ -346,14 +353,14 @@ uint32_t replayNetQueuedCommands() {
 
         if (e < b || ((e - b) & 3u) != 0 || (e - b) / 4 > QUEUE_JOB_ITEMS_MAX ||
             (e > b && !observerReadable(b, e - b))) {
-            return unknown;
+            return QUEUE_UNKNOWN;
         }
 
         for (uintptr_t p = b; p < e; p += 4) {
             const uintptr_t chore = load32(p);
 
             if (!chore || !observerReadable(chore, 4)) {
-                return unknown;
+                return QUEUE_UNKNOWN;
             }
 
             if (load32(chore) != base + END_JOB_VTABLE_RVA) {
@@ -363,6 +370,94 @@ uint32_t replayNetQueuedCommands() {
     }
 
     return pending;
+}
+
+static bool nodeIsNil(uintptr_t node) {
+    return !observerReadable(node, NODE_ISNIL_OFF + 1) || *(const uint8_t *)(node + NODE_ISNIL_OFF);
+}
+
+// In-order successor, as the stock iterator increment computes it.
+static uintptr_t nextNode(uintptr_t node) {
+    uintptr_t right = load32(node + 8);
+
+    if (!nodeIsNil(right)) {
+        uintptr_t left = load32(right);
+
+        while (!nodeIsNil(left)) {
+            right = left;
+            left = load32(right);
+        }
+
+        return right;
+    }
+
+    uintptr_t parent = load32(node + 4);
+
+    while (!nodeIsNil(parent) && node == load32(parent + 8)) {
+        node = parent;
+        parent = load32(parent + 4);
+    }
+
+    return parent;
+}
+
+// Commands in every remote peer's queue, QUEUE_UNKNOWN if the map is unreadable.
+static uint32_t peerQueuedCommands(uintptr_t base, uintptr_t mgr) {
+    if (!observerReadable(mgr + PEER_MAP_HEAD_OFF, 4)) {
+        return QUEUE_UNKNOWN;
+    }
+
+    const uintptr_t head = load32(mgr + PEER_MAP_HEAD_OFF);
+
+    if (!observerReadable(head, NODE_ISNIL_OFF + 1)) {
+        return QUEUE_UNKNOWN;
+    }
+
+    uint32_t pending = 0, nodes = 0;
+
+    for (uintptr_t node = load32(head); node != head; node = nextNode(node)) {
+        if (++nodes > PEER_NODES_MAX || nodeIsNil(node) ||
+            !observerReadable(node + NODE_QUEUE_OFF, 4)) {
+            return QUEUE_UNKNOWN;
+        }
+
+        const uintptr_t queue = load32(node + NODE_QUEUE_OFF);
+
+        if (!queue || queue == mgr + 0x10) {
+            continue;
+        }
+
+        const uint32_t n = queueCommands(base, queue);
+
+        if (n == QUEUE_UNKNOWN) {
+            return QUEUE_UNKNOWN;
+        }
+
+        pending += n;
+    }
+
+    return pending;
+}
+
+uint32_t replayNetQueuedCommands() {
+    const uintptr_t base = exeBase();
+    const uintptr_t mgr = base + NET_MGR_RVA;
+    const uint32_t local = queueCommands(base, mgr + 0x10);
+
+    if (local == QUEUE_UNKNOWN) {
+        return QUEUE_UNKNOWN;
+    }
+
+    // A remote command already in its peer's queue is neither in a save taken
+    // now nor in a log started now, and it executes in the first job after it.
+    // An unreadable map keeps the local count, the check this had before.
+    const uint32_t remote = peerQueuedCommands(base, mgr);
+
+    if (remote == QUEUE_UNKNOWN) {
+        return local;
+    }
+
+    return local + remote;
 }
 
 static const uintptr_t BUILDING_PLACER_RVA = 0xdb8c10;

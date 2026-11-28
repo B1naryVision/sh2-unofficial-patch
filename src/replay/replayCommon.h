@@ -36,11 +36,13 @@ bool replayFlyStateView(const ReplayFlyField **entries, uint32_t *count);
 // Game thread; the FlyMgr slot vector {begin, count}, false if unreadable.
 bool replayFlySlots(const uintptr_t **slots, uint32_t *count);
 
-// Commands in the NetGameMgr lockstep job queue (RVA 0x17e6a30: ring of
-// 0x18-byte job entries {vector begin, end, ..} at +0x10..+0x14, cursor +0x18,
-// count +0x20), excluding EndJobChore markers. These are admitted but not yet
-// executed, so a checkpoint saved now holds none of them while a log restarted
-// now never sees their admission. 0xffffffff if the queue is unreadable.
+// Commands in the NetGameMgr lockstep job queues (RVA 0x17e6a30), excluding
+// EndJobChore markers: the local queue (ring of 0x18-byte job entries
+// {vector begin, end, ..} at +0x10..+0x14, cursor +0x18, count +0x20) plus
+// every remote peer's queue of the same layout (the map at +0x4c). These are
+// admitted but not yet executed, so a checkpoint saved now holds none of them
+// while a log restarted now never sees their admission. 0xffffffff if the
+// local queue is unreadable; an unreadable peer map counts the local queue only.
 uint32_t replayNetQueuedCommands();
 
 // Deferred placements in the BuildingPlacer retry queue (placer VA 0x11b8c10,

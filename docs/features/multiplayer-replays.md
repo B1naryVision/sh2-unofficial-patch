@@ -264,9 +264,19 @@ exactly as the live one did. Most of the replay code exists to make that true.
    so the match is not interrupted. The occupancy-list order, projectile damage and
    the match rules in force, which the save format does not keep, are captured in
    the same frame. The save waits for
-   a frame with no command in the lockstep queue and no deferred building
-   placement (a save taken then would lose them); if that never happens
-   within 900 frames, the match is simply not recorded.
+   a frame with no command in any lockstep queue - the local one
+   (`NetGameMgr+0x10`) and every peer's (the `std::map` at `NetGameMgr+0x4c`,
+   head node `+0x50`, queue pointer at node `+0x10`, `isnil` at `+0x15`) - and
+   no deferred building placement. A save taken then would lose them; if that
+   never happens within 900 frames, the match is simply not recorded. Until
+   v0.9.0 only the local queue was checked, so a remote command already
+   received when the save was taken was in neither the save nor the log: it
+   ran live in the first job and never in the replay. Such a replay leaves the
+   recording at job 1 (the first `PRNG` entry's `startCursor0` is ahead of the
+   after-save cursor in `reserved[0]`, by 3 draws in the three cases found, all
+   with buildings placed in jobs 1-3), and every later `DeleteBuildingChore`
+   misses, since it names its target by handle (slot plus the match-wide serial
+   at `BuildingMgr+4`).
 2. **Command log.** A hook on the game's command admission records every
    command - human, remote, AI and system - with its job, its order within the
    job, where it came from, and the payload in the game's own wire encoding
@@ -573,6 +583,14 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
 - The `GetAsyncKeyState` redirection, the `WM_CHAR` block and the separate
   playback epoch need a playtest: Esc, Space and Tab must still work during a
   playback, and the Steam overlay's `Shift+Tab` must work during one.
+- The peer-queue check at the checkpoint is verified statically only. A
+  recording from a match with orders in its first seconds should start on its
+  recorded cursor (first `PRNG` `startCursor0` equal to the high half of
+  `reserved[0]`). If the peer map cannot be read the check falls back to the
+  local queue alone, as before.
+- A command a peer sends for the checkpoint's own job after the save is taken
+  still runs live in that job, which playback cannot reach (it injects a job
+  ahead). The retimer leaves it out as never executed (`unretimedCount`).
 - A replay only plays on the same game executable it was recorded with. Any
   other build is refused, and the save loads as a normal save.
 - A sidecar written before the match rules were recorded (no flag `0x100`)

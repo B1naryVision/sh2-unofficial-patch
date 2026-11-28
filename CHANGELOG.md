@@ -2,6 +2,13 @@
 
 ---
 
+## [Unreleased]
+
+### [Fix] - Replays of Busy Match Starts No Longer Go Wrong
+
+- **What the issue was:** If someone placed a building or gave an order in the first moments of a match, especially over a laggy connection, that order could be left out of the replay, so the replay slowly drifted away from the real match and later deletes of stockpiles and other buildings did nothing.
+- **What we changed:** The replay now waits until no player's order is still on its way before it starts recording, so every order from the first moment on is in it. Replays recorded before this fix that already drifted still do; new ones play the match as it went.
+
 ## [0.9.0]
 
 ### [Fix] - Loading a Save No Longer Crashes With Ballista Auto-Fire On
