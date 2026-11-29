@@ -22,6 +22,7 @@ settings of a match, not of a player.
 | No market | option | `NoMarket` | `0x4` | [no-market.md](no-market.md) |
 | Unit cap 550 | option | `UnitCap550` | `0x20` | [unit-cap-raise.md](unit-cap-raise.md) |
 | Dead shields let shots through | option | `DeadShieldPassThrough` | `0x40` | [dead-shield-pass-through.md](dead-shield-pass-through.md) |
+| Max rank | option, with a value | `MaxRank` (a rank name, or `None`) | `0x100` | [rank-cap.md](rank-cap.md) |
 
 The table is in display order. The lobby panel lists rules in the order of the `RULES`
 table in `matchRules.cpp`: every fix first, then the host's options, so the two kinds read
@@ -74,6 +75,11 @@ starts, the host's game posts one chat line that every player sees:
 ```text
 Match rules: Ballista auto-fire [sh2up:1:1]
 ```
+
+A rule with a value adds it as a last field, present only when that rule is on:
+`Match rules: Max rank Baron [sh2up:1:100:7]`. Builds without the rule never see that form,
+because the host only offers a rule everyone advertises. The readable part is cut short if it
+would not leave room for the tag.
 
 Every patched client switches those rules on as that line executes, and switches them off
 again once the match is over for that client. A rule that is not in the line stays vanilla.
@@ -188,7 +194,7 @@ list of tracked bits is in [multiplayer-replays.md](multiplayer-replays.md#simul
 - The host publishes its narrowed choice as Steam lobby data `sh2up_rules` (hex), once a
   second when it changes. Other players read it for their lobby panel, and narrow it again
   by their own view of the lobby. This is display only: nothing is committed from lobby
-  data.
+  data. The rank cap's value goes beside it as `sh2up_rankcap` (decimal).
 - Each build advertises the rules whose sites verified on that machine, through the
   handshake's member data (`handshakeSetSupportedRules`). A rule whose install failed is
   never advertised, so it shows as `unavailable` to everyone.

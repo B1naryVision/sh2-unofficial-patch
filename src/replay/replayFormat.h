@@ -81,6 +81,9 @@ static const uint32_t REPLAY_BUNDLE_MATCH_RULES = 1u << 8;
 // With MATCH_RULES: a rules line had already executed at the checkpoint, so one
 // in the replay is ignored, as it was live.
 static const uint32_t REPLAY_BUNDLE_RULES_COMMITTED = 1u << 9;
+// reserved[4] = the rank cap that goes with the RULE_RANK_CAP bit in reserved[2].
+// Without the flag, an older sidecar: no cap, and that build had no such bit.
+static const uint32_t REPLAY_BUNDLE_RANK_CAP = 1u << 10;
 
 enum : uint32_t {
     REPLAY_END_RECORDING = 0, // periodic snapshot of a match still in progress

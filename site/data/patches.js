@@ -182,6 +182,13 @@ const PATCHES = [
     how:"As host, click Dead shields let shots through in the lobby panel to switch it on. It only takes effect when every player has the patch."
   },
   {
+    id:"rank-cap", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"Cap everyone's rank",
+    was:"Every lord, the AI included, could climb all the way to Duke, so there was no way to play a match where nobody gets the top ranks.",
+    now:"The host can choose the highest rank anyone may reach in the match, from Freeman to Earl (Freeman means nobody is promoted at all). Nobody is promoted past it, and the promotion screen shows it as the top rank. Anyone who starts above it keeps their rank but cannot go higher.",
+    how:"As host, click Max rank in the lobby panel to step through the ranks; right-click steps back. It only takes effect when every player has the patch."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -324,6 +331,9 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
+  { v:"next", date:"", items:[
+    "The host can cap the highest rank anyone may reach in a match"
+  ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"
   ]},

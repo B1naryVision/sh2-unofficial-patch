@@ -18,6 +18,8 @@ struct MatchRuleView {
     bool everyoneSupports; // every player in the lobby can run it
     bool proposed; // the host has it on for the next match
     bool multiplayerOnly; // a host option, shown outside multiplayer
+    const char *value; // a rule with a setting, when proposed: shown instead of "on"
+    const char *widestValue; // a rule with a setting: its longest value, for layout
 };
 
 // Single player: fixes this build can run show as on, options as multiplayer only.
@@ -28,15 +30,20 @@ int matchRulesView(MatchRuleView *out, int max);
 bool matchRulesSinglePlayer();
 
 // The host switches rule `index` (as listed by matchRulesView) for the next match
-// and saves it to the ini. False, and nothing changes, when this client is not
-// the lobby owner, the rule is a fix, or it is not available to everyone.
-bool matchRuleToggle(int index);
+// and saves it to the ini; a rule with a setting steps to its next value instead,
+// or its previous one with `back`. False, and nothing changes, when this client is
+// not the lobby owner, the rule is a fix, or it is not available to everyone.
+bool matchRuleToggle(int index, bool back);
+
+// MatchRulesState::rankCap with RULE_RANK_CAP clear. Not 0: that is Freeman, a cap.
+static const uint32_t RANK_CAP_NONE = 0xffffffff;
 
 // What a replay needs to run a match under the rules it was played with.
 struct MatchRulesState {
     uint32_t active; // rules on at the checkpoint
     uint32_t hostPeer; // the host's peer id, which a rules line must come from
     bool committed; // a rules line had already executed
+    uint32_t rankCap; // with RULE_RANK_CAP in `active`: the highest rank allowed
 };
 
 // Game thread, on the frame the replay checkpoint is saved.

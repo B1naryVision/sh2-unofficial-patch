@@ -730,6 +730,9 @@ static bool writeBundle(const BundleInput &in) {
         h.flags |= REPLAY_BUNDLE_RULES_COMMITTED;
     }
 
+    h.flags |= REPLAY_BUNDLE_RANK_CAP;
+    h.reserved[4] = in.rules.rankCap;
+
     wchar_t tmp[MAX_PATH + 8];
     const size_t n = wcslen(in.sidecarPath);
     memcpy(tmp, in.sidecarPath, n * sizeof(wchar_t));
@@ -1209,8 +1212,14 @@ static bool armReplay(const wchar_t *savePath) {
     }
 
     if (armed) {
+        uint32_t rankCap = RANK_CAP_NONE;
+
+        if (h.flags & REPLAY_BUNDLE_RANK_CAP) {
+            rankCap = h.reserved[4];
+        }
+
         const MatchRulesState rules = {
-            h.reserved[2], h.reserved[3], (h.flags & REPLAY_BUNDLE_RULES_COMMITTED) != 0
+            h.reserved[2], h.reserved[3], (h.flags & REPLAY_BUNDLE_RULES_COMMITTED) != 0, rankCap
         };
         const MatchRulesState *recorded = nullptr;
 

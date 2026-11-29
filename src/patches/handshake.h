@@ -26,6 +26,8 @@ static const uint32_t RULE_RANGED_WALK_FIX = 1u << 4;
 static const uint32_t RULE_UNIT_CAP_RAISE = 1u << 5;
 static const uint32_t RULE_DEAD_SHIELD_PASS = 1u << 6;
 static const uint32_t RULE_MOAT_TILE_FIX = 1u << 7;
+// Carries a value, the cap, in the rules line and the lobby data beside the bits.
+static const uint32_t RULE_RANK_CAP = 1u << 8;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.

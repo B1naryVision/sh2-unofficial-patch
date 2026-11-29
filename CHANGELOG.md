@@ -2,6 +2,13 @@
 
 ---
 
+## [Unreleased]
+
+### [Feature] - Cap Everyone's Rank, as a Match Rule
+
+- **What the issue was:** There was no way to hold a match to a lower rank, so every lord, the AI included, could climb all the way to Duke and unlock everything that comes with it.
+- **What we changed:** The host can pick a highest rank for the match in the lobby panel, from Freeman to Earl (Freeman means nobody is promoted at all). Nobody, AI lords included, can be promoted past it, and the promotion screen shows that rank as the highest. Anyone who starts the match above it keeps their rank but cannot go higher. It only takes effect when every player has the patch, and a chat message at the start tells everyone the cap.
+
 ## [0.9.1]
 
 ### [Fix] - Replays of Busy Match Starts No Longer Go Wrong

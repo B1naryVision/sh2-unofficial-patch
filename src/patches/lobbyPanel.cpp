@@ -53,7 +53,7 @@ static const char *RULE_FIX_ON = "on (fix)";
 static const char *RULE_OFF = "off";
 static const char *RULE_UNAVAILABLE = "unavailable";
 static const char *RULE_MP_ONLY = "multiplayer only";
-static const char *HOST_HINT = "Click a rule to switch it on or off";
+static const char *HOST_HINT = "Click a rule to change it; right-click steps back";
 
 static const int MAX_RULES = 16;
 
@@ -152,6 +152,10 @@ static const char *ruleStateText(const MatchRuleView &rule) {
     }
 
     if (rule.proposed) {
+        if (rule.value) {
+            return rule.value;
+        }
+
         return RULE_ON;
     }
 
@@ -250,6 +254,11 @@ static void buildLayout() {
     for (int i = 0; i < s_content.ruleCount; ++i) {
         ruleLabelW = maxInt(ruleLabelW, asciiWidth(dc, s_content.rules[i].label));
         ruleStateW = maxInt(ruleStateW, asciiWidth(dc, ruleStateText(s_content.rules[i])));
+
+        // Reserved, so stepping through a rule's values never resizes the panel.
+        if (s_content.rules[i].widestValue) {
+            ruleStateW = maxInt(ruleStateW, asciiWidth(dc, s_content.rules[i].widestValue));
+        }
     }
 
     s_layout.lineH = overlayPanelLineHeight(body);
@@ -430,7 +439,8 @@ static int ruleAt(int x, int y) {
 }
 
 // Clicks on the panel never reach the lobby beneath it. A host's click on a rule
-// switches it; matchRuleToggle refuses everyone else, and rules someone cannot run.
+// switches it, or steps a rule with a setting forward (right-click: back);
+// matchRuleToggle refuses everyone else, and rules someone cannot run.
 static LRESULT CALLBACK lobbyPanelWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
     bool click = msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP || msg == WM_LBUTTONDBLCLK ||
                  msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP;
@@ -442,11 +452,11 @@ static LRESULT CALLBACK lobbyPanelWndProc(HWND hwnd, UINT msg, WPARAM wparam, LP
         if (overlayPanelMapPoint(
                 s_panel, hwnd, (short)LOWORD(lparam), (short)HIWORD(lparam), lx, ly
             )) {
-            if (msg == WM_LBUTTONDOWN) {
+            if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN) {
                 int rule = ruleAt(lx, ly);
 
                 if (rule >= 0) {
-                    matchRuleToggle(rule);
+                    matchRuleToggle(rule, msg == WM_RBUTTONDOWN);
                 }
             }
 

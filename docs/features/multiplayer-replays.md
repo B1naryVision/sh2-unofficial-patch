@@ -212,11 +212,13 @@ per-rule replay code:
 | `0x20` | `RULE_UNIT_CAP_RAISE` | option | [unit-cap-raise.md](unit-cap-raise.md) |
 | `0x40` | `RULE_DEAD_SHIELD_PASS` | option | [dead-shield-pass-through.md](dead-shield-pass-through.md) |
 | `0x80` | `RULE_MOAT_TILE_FIX` | fix | [outlaw-moat-crash.md](../bugs/outlaw-moat-crash.md) |
+| `0x100` | `RULE_RANK_CAP` | option, with the cap in `reserved[4]` (flag `0x400`) | [rank-cap.md](rank-cap.md) |
 
 This holds because each rule is a pure function of its bit and of state the
 save carries: none reads lobby data, the ini, the wall clock or the network
 while it simulates. A rule that did would need that input recorded too, in a
-header word or a section of its own.
+header word or a section of its own. The rank cap is the one rule with a
+value, so its value has a header word of its own.
 
 Everything else the patch does to a match is covered without the header:
 

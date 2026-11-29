@@ -49,6 +49,7 @@ SRCS = src/dllmain.cpp \
        src/patches/noMarket.cpp \
        src/patches/unitCapRaise.cpp \
        src/patches/deadShieldPassThrough.cpp \
+       src/patches/rankCap.cpp \
        src/patches/crimeExclusion.cpp \
        src/patches/rangedWalkGuard.cpp \
        src/patches/attackVoices.cpp \
