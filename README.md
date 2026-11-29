@@ -90,17 +90,21 @@ No game files are modified. Removing the DLL restores the original behavior comp
 
 Items under active investigation or queued for a future release.
 
-The following is on hold, excluded from the build pending further work in a future release:
-
-| Description | Notes |
-| --- | --- |
-| [Multiplayer recovery saves](docs/features/mp-save-recovery.md) | Save engine works, but calling it live kicks a networked match to the lobby; being redesigned to save at session-end (graceful drops only). See the doc's verification log |
-
-Potential match rules:
+Potential match rules, features and reported bugs:
 
 | Type | Description | Notes |
 | --- | --- | --- |
 | Match rule (host option) | **Decom/Recom**: bring back the pre-1.4.1 disband, where a disbanded unit turns into a peasant on the spot and walks back to the castle. Firefly's patch 1.4.1 replaced it: *"Disbanded troops now appear from the player's hovels. If no hovels are placed, peasants will appear outside the keep."* The aim is to make the old behaviour optional rather than restore it for everyone | Changes the simulation, so it needs its own rule bit and the replay test. It works on the same troop disband path as the [disband peasant fix](docs/bugs/disband-peasant-duplication.md), so the two must be built to work together |
+| Match rule (host option) | **Max rank**: the host picks the highest rank anyone can reach, from Freeman (lowest) to Duke (highest). A player at the cap can no longer be promoted. Default Duke, which is vanilla | Changes the simulation, so it needs a rule bit and the replay test. The chosen rank is a parameter, so per the [match rules](docs/features/match-rules.md#replays) replay notes it needs its own replay header word, and the rules line must carry it. The lobby panel needs a picker rather than an on/off switch |
+| Match rule (host option) | **Troops on siege towers**: let units stand on top of a siege tower without it being against a wall, e.g. archers shooting from the top | Changes where units can stand and shoot from, so it needs a rule bit and the replay test. Start by finding what keeps units off a tower until it reaches a wall |
+| Feature (host) | **Peace time**: the host sets a timer in minutes in the lobby, every player sees it count down in game, and when it runs out the host's game posts `PT Over` in chat | Not a simulation change: a display plus a chat line, so no rule bit. The minutes must reach every patched client (the rules line can carry them), and the countdown should run on game time, not the wall clock, so pauses and speed changes keep every timer in step. An unpatched player still sees the chat line |
+| Bug (visual) | **Troops on walls and towers turn to a fixed direction when they stop**: instead of keeping the direction they walked in, so they can end up facing away from the battlements. Ground troops are not affected. Reported by a player | Looks engine-side, in how a unit settles on a wall or tower tile. Facing may be simulation state (line of sight, targeting), so list its readers first: if the simulation reads it, the fix must be a match fix |
+
+Deprioritised, on hold and excluded from the build until the items above are done:
+
+| Description | Notes |
+| --- | --- |
+| [Multiplayer recovery saves](docs/features/mp-save-recovery.md) | Save engine works, but calling it live kicks a networked match to the lobby; to be redesigned to save at session-end (graceful drops only). See the doc's verification log |
 
 ---
 
