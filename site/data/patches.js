@@ -57,7 +57,7 @@ const SITE = {
   releases:    "https://github.com/B1naryVision/sh2-unofficial-patch/releases/latest",
   issues:      "https://github.com/B1naryVision/sh2-unofficial-patch/issues",
   discord:     "BinaryVision",
-  fallbackVer: "v0.9.0",   /* shown if GitHub cannot be reached */
+  fallbackVer: "v0.9.1",   /* shown if GitHub cannot be reached */
 
   /* The video playlist: release walkthroughs, embedded in its own
      section. Clear playlistId to hide that section entirely. */
@@ -324,6 +324,9 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
+  { v:"0.9.1", date:"", items:[
+    "Replays no longer drift away from the match when someone gives an order in its first moments"
+  ]},
   { v:"0.9.0", date:"", items:[
     "Skip ahead and jump back in replays with a timeline, buttons and the . and , keys",
     "Replays no longer play the marching and hooves of the recording player's orders",

@@ -2,7 +2,7 @@
 
 ---
 
-## [Unreleased]
+## [0.9.1]
 
 ### [Fix] - Replays of Busy Match Starts No Longer Go Wrong
 
