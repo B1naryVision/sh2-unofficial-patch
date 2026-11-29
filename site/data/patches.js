@@ -189,6 +189,13 @@ const PATCHES = [
     how:"As host, click Max rank in the lobby panel to step through the ranks; right-click steps back. It only takes effect when every player has the patch."
   },
   {
+    id:"decom-recom", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"Disbanded troops walk home (Decom/Recom)",
+    was:"Since Firefly's patch 1.4.1, a disbanded troop's peasant appears safely at one of your hovels, so the older rule, where it turns into a peasant on the spot and walks back to the castle, could not be played.",
+    now:"The host can bring back the older rule: a disbanded troop turns into a peasant where it stood and walks back to the keep. It can be recruited again straight away, but until then the enemy can catch it on the way. If there is no way home from where it stood, it appears at a hovel as usual. AI players follow the same rule.",
+    how:"As host, click Decom/Recom in the lobby panel to switch it on. It only takes effect when every player has the patch."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -332,7 +339,8 @@ const PATCHES = [
    ================================================================== */
 const HISTORY = [
   { v:"next", date:"", items:[
-    "The host can cap the highest rank anyone may reach in a match"
+    "The host can cap the highest rank anyone may reach in a match",
+    "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1"
   ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"

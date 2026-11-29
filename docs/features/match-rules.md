@@ -23,6 +23,7 @@ settings of a match, not of a player.
 | Unit cap 550 | option | `UnitCap550` | `0x20` | [unit-cap-raise.md](unit-cap-raise.md) |
 | Dead shields let shots through | option | `DeadShieldPassThrough` | `0x40` | [dead-shield-pass-through.md](dead-shield-pass-through.md) |
 | Max rank | option, with a value | `MaxRank` (a rank name, or `None`) | `0x100` | [rank-cap.md](rank-cap.md) |
+| Decom/Recom | option, needs the disband fix | `DecomRecom` | `0x200` | [decom-recom.md](decom-recom.md) |
 
 The table is in display order. The lobby panel lists rules in the order of the `RULES`
 table in `matchRules.cpp`: every fix first, then the host's options, so the two kinds read

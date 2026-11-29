@@ -49,7 +49,7 @@ click on the Disband button (troop command panel)
                  resolve the unit handle → call vtable slot 0x15c (disband)
   Soldier::disband (0x4f6410)                                     ← NO GUARD
        ├─ if (state != 4) state = 3                 // mark for removal
-       └─ resolve the player's campfire actor → 0x48fa20 → 0x51f7b0
+       └─ resolve the player's keep (a building, 0x768550) → 0x48fa20 → 0x51f7b0
                                                     // hand a peasant back
 ```
 
@@ -113,7 +113,7 @@ click on the Disband button (troop command panel)
    4f641a:  je    0x4f6423                ; already removed → don't rewrite state
    4f641c:  mov   dword [ecx+0x20], 3     ; ... but fall through regardless
    4f6423:  mov   eax, [ecx+0x58]         ; player slot
-   ...                                     ; resolve the player's campfire actor
+   ...                                     ; resolve the player's keep (a building)
    4f6463:  call  0x48fa20                ; ← peasant refund, runs every time
    ```
 
@@ -254,6 +254,11 @@ displacement from the two RVAs rather than hard-coding `0x4c`, and bails
 silently if either site has moved. No trampoline, no code cave, no vtable
 writes: the 21 vtable slots pointing at `0x4f6410` are all fixed by patching the
 function itself.
+
+`0x48fa20` is the population-growth spawner, shared with the growth timer and the
+campfire top-up: it creates a peasant at the keep's door and moves it into the first
+reachable hovel. The [Decom/Recom](../features/decom-recom.md) option replaces that call
+for disbands only, behind this fix's guard.
 
 ---
 

@@ -28,6 +28,8 @@ static const uint32_t RULE_DEAD_SHIELD_PASS = 1u << 6;
 static const uint32_t RULE_MOAT_TILE_FIX = 1u << 7;
 // Carries a value, the cap, in the rules line and the lobby data beside the bits.
 static const uint32_t RULE_RANK_CAP = 1u << 8;
+// Only ever active together with RULE_DISBAND_FIX, whose guard it relies on.
+static const uint32_t RULE_DECOM_RECOM = 1u << 9;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.

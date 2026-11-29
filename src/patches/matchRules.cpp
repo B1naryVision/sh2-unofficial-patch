@@ -9,6 +9,7 @@
 #include "ballistaAutoFire.h"
 #include "crimeExclusion.h"
 #include "deadShieldPassThrough.h"
+#include "decomRecom.h"
 #include "disbandRefundGuard.h"
 #include "handshake.h"
 #include "moatTileGuard.h"
@@ -80,6 +81,7 @@ static const Rule RULES[] = {
     {RULE_DEAD_SHIELD_PASS, "Dead shields let shots through", false, "DeadShieldPassThrough",
      installDeadShieldPassThrough, deadShieldPassThroughSetEnabled},
     {RULE_RANK_CAP, "Max rank", false, RANK_CAP_INI_KEY, installRankCap, rankCapSetEnabled},
+    {RULE_DECOM_RECOM, "Decom/Recom", false, "DecomRecom", installDecomRecom, decomRecomSetEnabled},
 };
 
 static const int RULE_COUNT = (int)(sizeof(RULES) / sizeof(RULES[0]));
@@ -139,11 +141,17 @@ static bool fromHost(uint32_t senderPeer) {
     return s_replayAnyHost || senderPeer == s_replayHostPeer;
 }
 
-// A rank cap bit without a valid cap is no rule at all.
+// A rank cap bit without a valid cap is no rule at all. Decom/Recom spawns its
+// peasant behind the disband fix's guard, so without the fix one disband per
+// click would each leave a peasant on the field.
 static void setActive(uint32_t rules, uint32_t rankCap) {
     if (!(rules & RULE_RANK_CAP) || !rankCapValid(rankCap)) {
         rules &= ~RULE_RANK_CAP;
         rankCap = RANK_CAP_NONE;
+    }
+
+    if (!(rules & RULE_DISBAND_FIX)) {
+        rules &= ~RULE_DECOM_RECOM;
     }
 
     rankCapSetLimit((int)rankCap);

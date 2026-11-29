@@ -84,6 +84,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Troops answer attack orders with their attack lines](docs/features/attack-voices.md) | `base+0x2316a1`, `base+0x2319ac` | Added in v0.9.0 |
 | [Automatic match fixes always on in single player, Kingmaker and the campaign included](docs/features/match-rules.md#options-and-fixes) | — | Fixed in v0.9.0 |
 | [Max rank match rule: nobody, AI included, is promoted past the host's chosen rank](docs/features/rank-cap.md) | `base+0x5c5c68`, `base+0x2673b7`, `base+0x267a42`, `base+0x267d7f` | Unreleased |
+| [Decom/Recom match rule: a disbanded troop turns into a peasant on the spot and walks home](docs/features/decom-recom.md) | `base+0xf6423`, `base+0x8fa76` | Unreleased |
 
 ---
 
@@ -95,7 +96,6 @@ Potential match rules, features and reported bugs:
 
 | Type | Description | Notes |
 | --- | --- | --- |
-| Match rule (host option) | **Decom/Recom**: bring back the pre-1.4.1 disband, where a disbanded unit turns into a peasant on the spot and walks back to the castle. Firefly's patch 1.4.1 replaced it: *"Disbanded troops now appear from the player's hovels. If no hovels are placed, peasants will appear outside the keep."* The aim is to make the old behaviour optional rather than restore it for everyone | Changes the simulation, so it needs its own rule bit and the replay test. It works on the same troop disband path as the [disband peasant fix](docs/bugs/disband-peasant-duplication.md), so the two must be built to work together |
 | Match rule (host option) | **Troops on siege towers**: let units stand on top of a siege tower without it being against a wall, e.g. archers shooting from the top | Changes where units can stand and shoot from, so it needs a rule bit and the replay test. Start by finding what keeps units off a tower until it reaches a wall |
 | Feature (host) | **Peace time**: the host sets a timer in minutes in the lobby, every player sees it count down in game, and when it runs out the host's game posts `PT Over` in chat | Not a simulation change: a display plus a chat line, so no rule bit. The minutes must reach every patched client (the rules line can carry them), and the countdown should run on game time, not the wall clock, so pauses and speed changes keep every timer in step. An unpatched player still sees the chat line |
 | Bug (visual) | **Troops on walls and towers turn to a fixed direction when they stop**: instead of keeping the direction they walked in, so they can end up facing away from the battlements. Ground troops are not affected. Reported by a player | Looks engine-side, in how a unit settles on a wall or tower tile. Facing may be simulation state (line of sight, targeting), so list its readers first: if the simulation reads it, the fix must be a match fix |

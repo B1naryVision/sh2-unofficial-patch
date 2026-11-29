@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### [Feature] - Disbanded Troops Can Walk Home Again, as a Match Rule
+
+- **What the issue was:** Since Firefly's patch 1.4.1, a disbanded troop's peasant appears safely at one of your hovels, and there was no way to play with the older rule where it turns into a peasant on the spot and has to walk back to the castle.
+- **What we changed:** The host can switch on Decom/Recom in the lobby panel. A disbanded troop then turns into a peasant where it stood and walks back to the keep. It can be recruited again straight away, but until then it is out on the field where the enemy can catch it. If there is no way home from where it stood, it appears at a hovel as usual. It only takes effect when every player has the patch, and it applies to AI players too.
+
 ### [Feature] - Cap Everyone's Rank, as a Match Rule
 
 - **What the issue was:** There was no way to hold a match to a lower rank, so every lord, the AI included, could climb all the way to Duke and unlock everything that comes with it.

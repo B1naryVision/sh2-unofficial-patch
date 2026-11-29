@@ -79,6 +79,7 @@ the game has created a device to read a backbuffer size from
 | `[matchrules]` | `NoMarket` | `0` | As host, no Market building or market trading for anyone in the match ([no-market.md](no-market.md)); set from the lobby panel like every rule |
 | `[matchrules]` | `UnitCap550` | `0` | As host, a 550-unit cap for every player whatever the lobby size ([unit-cap-raise.md](unit-cap-raise.md)) |
 | `[matchrules]` | `DeadShieldPassThrough` | `0` | As host, a destroyed Mantlet or Cat stops catching shots at once ([dead-shield-pass-through.md](dead-shield-pass-through.md)) |
+| `[matchrules]` | `DecomRecom` | `0` | As host, a disbanded troop turns into a peasant where it stood and walks back to the keep ([decom-recom.md](decom-recom.md)) |
 | `[replay]` | `RecordMultiplayer` | `0` | Record every multiplayer match as a replay ([multiplayer-replays.md](multiplayer-replays.md)); experimental, off by default |
 | `[replay]` | `RecordSinglePlayer` | `0` | Also record single-player sessions |
 | `[replay]` | `MaxReplays` | `10` | Replays kept in the Saves folder, `1`–`99`; the oldest replays this install recorded are deleted to make room, ordinary saves never |
