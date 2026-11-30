@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### [Fix] - Disease Near the Top of the Map No Longer Crashes the Game
+
+- **What the issue was:** When disease spread near the top edge of the map, a sick unit staggering away could pick a spot off the map, and the game could close to the desktop. Whether it crashed depended on the computer, and in multiplayer the players' games could disagree about where the unit went.
+- **What we changed:** A sick unit near any edge of the map now only staggers to a spot on the map, or stays where it is if it cannot find one. It is always on in single player, and on in any multiplayer match where every player has the patch.
+
 ### [Feature] - Troops Can Ride Siege Towers, as a Match Rule
 
 - **What the issue was:** Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.

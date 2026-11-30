@@ -123,6 +123,12 @@ const PATCHES = [
     was:"Outlaws sent to fill in a moat could crash the game to the desktop if they stopped on the way to throw javelins at defenders on the walls. It only happened on some computers.",
     now:"A distracted outlaw picks another nearby patch of moat to fill, or goes back, and the game carries on. It is always on in single player, and on in any multiplayer match where every player has the patch."
   },
+  {
+    id:"disease-wander-crash", cat:"crashes", kind:"fix", version:"next", mp:"all",
+    title:"Crash when disease spreads near the edge of the map",
+    was:"A sick unit near the top edge of the map could stagger towards a spot off the map and crash the game to the desktop. It only happened on some computers.",
+    now:"Sick units only stagger to spots on the map, or stay where they are, and the game carries on. It is always on in single player, and on in any multiplayer match where every player has the patch."
+  },
 
   /* ---------- MULTIPLAYER ---------------------------------------- */
   {
@@ -348,7 +354,8 @@ const HISTORY = [
   { v:"next", date:"", items:[
     "The host can cap the highest rank anyone may reach in a match",
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
-    "Troops can ride siege towers into battle and fight from the top"
+    "Troops can ride siege towers into battle and fight from the top",
+    "Fixed a crash when disease spreads near the top edge of the map"
   ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"
