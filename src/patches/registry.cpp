@@ -27,7 +27,6 @@
 #include "mpConnectCompleteCrash.h"
 #include "panSpeed.h"
 #include "pingCommand.h"
-#include "riderProbe.h"
 #include "settingsOverlay.h"
 #include "shiftRecruit.h"
 #include "siegeCampHotkey.h"
@@ -79,8 +78,6 @@ void applyUnofficialPatches() {
     installReplaySession();
     // Debug builds only: replay seeking measurements (seek_probe.txt).
     installSeekProbe();
-    // Debug builds only: siege tower riders (rider_probe.txt).
-    installRiderProbe();
 
     // Last: it reads every other feature's loaded binding, and its window
     // subclass must sit outside the auto-market editor's so it sees input first.

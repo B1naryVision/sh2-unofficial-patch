@@ -70,8 +70,9 @@ are what Legends added.
 
 ## The probe (debug builds only)
 
-`src/patches/riderProbe.cpp`, active only in `make debug`, single player, in a
-match. It reproduces the Legends attach and nothing else, so it shows whether
+The probe was removed once the feature shipped; restore `src/patches/riderProbe.cpp`
+and `.h` from commit `1196e8f` (plus their `Makefile` and `registry.cpp` lines) to use
+it again. It was active only in `make debug`, single player, in a match. It reproduces the Legends attach and nothing else, so it shows whether
 SH2's dormant follow code carries a unit, before any work on a command or
 multiplayer.
 
