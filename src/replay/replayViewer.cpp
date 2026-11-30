@@ -6,6 +6,8 @@
 #include "../core/hotkey.h"
 #include "../core/observerContext.h"
 #include "../core/overlayPanel.h"
+#include "../core/overlaySkin.h"
+#include "../core/overlayTheme.h"
 #include "../core/readableMemory.h"
 #include "../patches/endgameStats/gameOffsets.h"
 #include "../patches/endgameStats/killTracker.h"
@@ -102,35 +104,28 @@ static const wchar_t *TITLE_NAMES[] = {
 static const wchar_t *COLOR_NAMES[] = {L"?",    L"Red",    L"Orange", L"Green",    L"Cyan", L"Blue",
                                        L"Pink", L"Yellow", L"Violet", L"Dark Red", L"Gray"};
 
-// ── Theme (the stat screen's palette) ───────────────────────────────────────
-static const COLORREF CLR_BACKGROUND = RGB(45, 45, 55);
-static const COLORREF CLR_BORDER = RGB(100, 100, 120);
-static const COLORREF CLR_TEXT = RGB(255, 255, 255);
-static const COLORREF CLR_LABEL = RGB(220, 220, 220);
-static const COLORREF CLR_KEY = RGB(255, 235, 150);
-static const COLORREF CLR_GOLD_HEAD = RGB(255, 215, 100);
-static const COLORREF CLR_GOLD_ROW = RGB(230, 230, 200);
-static const COLORREF CLR_HONOUR_HEAD = RGB(140, 210, 255);
-static const COLORREF CLR_HONOUR_ROW = RGB(200, 230, 245);
-static const COLORREF CLR_UNITS_HEAD = RGB(160, 240, 140);
-static const COLORREF CLR_UNITS_ROW = RGB(210, 240, 200);
-static const COLORREF CLR_KILLS_HEAD = RGB(255, 150, 140);
-static const COLORREF CLR_KILLS_ROW = RGB(245, 215, 210);
-static const COLORREF CLR_NOTE = RGB(160, 160, 160);
-static const COLORREF CLR_TRACK = RGB(70, 70, 88);
-static const COLORREF CLR_TRACK_FILL = RGB(120, 150, 210);
-static const COLORREF CLR_THUMB = RGB(235, 235, 245);
-static const BYTE PANEL_ALPHA = 225;
+// ── Theme (the roles this panel uses, from overlayTheme.h) ──────────────────
+static const COLORREF CLR_TEXT = THEME_TEXT;
+static const COLORREF CLR_LABEL = THEME_TEXT;
+static const COLORREF CLR_KEY = THEME_HIGHLIGHT;
+static const COLORREF CLR_GOLD_HEAD = THEME_GOLD_HEAD;
+static const COLORREF CLR_GOLD_ROW = THEME_GOLD_ROW;
+static const COLORREF CLR_HONOUR_HEAD = THEME_HONOUR_HEAD;
+static const COLORREF CLR_HONOUR_ROW = THEME_HONOUR_ROW;
+static const COLORREF CLR_UNITS_HEAD = THEME_UNITS_HEAD;
+static const COLORREF CLR_UNITS_ROW = THEME_UNITS_ROW;
+static const COLORREF CLR_KILLS_HEAD = THEME_KILLS_HEAD;
+static const COLORREF CLR_KILLS_ROW = THEME_KILLS_ROW;
+static const COLORREF CLR_NOTE = THEME_DIM;
+// Slightly see-through: the panel is drawn over the battlefield.
+static const BYTE PANEL_ALPHA = 232;
 static const int FONT_POINTS = 10;
 
 // Design pixels (1080p), scaled through S().
-static const int D_MARGIN = 10;
 static const int D_CELL_PAD = 12;
 static const int D_MIN_COL = 70;
 static const int D_LABEL_PAD = 16;
 static const int D_SLIDER_W = 260;
-static const int D_SLIDER_H = 8;
-static const int D_THUMB_W = 10;
 static const int D_BUTTON_GAP = 6;
 static const int D_MARKER_W = 3;
 static const int D_SCREEN_GAP = 12;
@@ -225,6 +220,9 @@ static bool s_endedShown = false;
 static wchar_t s_replayName[64] = L"";
 
 static int S(int designPx) { return overlayScaleBy(designPx, s_scale); }
+
+// Content stays inside the gilt frame.
+static int margin() { return overlaySkinFrameInset(SKIN_FRAME_HUD, s_scale); }
 
 static inline uint32_t load32(uintptr_t address) {
     return *reinterpret_cast<const volatile uint32_t *>(address);
@@ -575,7 +573,7 @@ static std::vector<Row> buildRows() {
     rows.push_back(makeRow(RowKind::Gap, L"", CLR_LABEL));
 
     static const wchar_t *INCOME[] = {L"  Trade Income", L"  Tax: Castle", L"  Tax: Estates"};
-    rows.push_back(makeRow(RowKind::Section, L"\x2014 Gold by source \x2014", CLR_GOLD_HEAD));
+    rows.push_back(makeRow(RowKind::Section, L"Gold by source", CLR_GOLD_HEAD));
 
     for (int src = 0; src < 3; ++src) {
         rows.push_back(valueRow(INCOME[src], CLR_GOLD_ROW, CLR_TEXT, [src](const ViewerPlayer &p) {
@@ -587,7 +585,7 @@ static std::vector<Row> buildRows() {
 
     static const wchar_t *HONOUR[] = {L"  Feasting", L"  Dancing", L"  Monastery", L"  Jousting",
                                       L"  Church",   L"  Granary", L"  Statues",   L"  Crime"};
-    rows.push_back(makeRow(RowKind::Section, L"\x2014 Honour by source \x2014", CLR_HONOUR_HEAD));
+    rows.push_back(makeRow(RowKind::Section, L"Honour by source", CLR_HONOUR_HEAD));
 
     for (int src = 0; src < 8; ++src) {
         rows.push_back(
@@ -600,13 +598,13 @@ static std::vector<Row> buildRows() {
     rows.push_back(makeRow(RowKind::Gap, L"", CLR_LABEL));
 
     unitSection(
-        rows, L"\x2014 Units recruited \x2014", CLR_UNITS_HEAD, CLR_UNITS_ROW, kUnitCount,
+        rows, L"Units recruited", CLR_UNITS_HEAD, CLR_UNITS_ROW, kUnitCount,
         [](int u) { return kUnits[u].name; }, [](const ViewerPlayer &p) { return p.units; }
     );
     rows.push_back(makeRow(RowKind::Gap, L"", CLR_LABEL));
     unitSection(
-        rows, L"\x2014 Units killed \x2014", CLR_KILLS_HEAD, CLR_KILLS_ROW, kKillRowCount,
-        killRowName, [](const ViewerPlayer &p) { return p.kills; }
+        rows, L"Units killed", CLR_KILLS_HEAD, CLR_KILLS_ROW, kKillRowCount, killRowName,
+        [](const ViewerPlayer &p) { return p.kills; }
     );
     return rows;
 }
@@ -636,7 +634,7 @@ static int measure(std::vector<Row> &rows, int scale) {
     for (Row &row : rows) {
         switch (row.kind) {
         case RowKind::Title:
-            row.height = line + S(6);
+            row.height = line + S(14); // on the header plate
             break;
         case RowKind::Slider:
         case RowKind::Timeline:
@@ -644,10 +642,10 @@ static int measure(std::vector<Row> &rows, int scale) {
             row.height = line + S(8);
             break;
         case RowKind::Header:
-            row.height = line + S(5);
+            row.height = line + S(8); // a heading strip
             break;
         case RowKind::Section:
-            row.height = line + S(4);
+            row.height = line + S(6);
             break;
         case RowKind::Values:
         case RowKind::Note:
@@ -713,8 +711,8 @@ static void relayout() {
 
     for (int pass = 0; pass < 3; ++pass) {
         const int contentH = measure(rows, scale);
-        panelW = 2 * S(D_MARGIN) + s_labelColW + s_columns * s_valueColW;
-        panelH = 2 * S(D_MARGIN) + contentH;
+        panelW = 2 * margin() + s_labelColW + s_columns * s_valueColW;
+        panelH = 2 * margin() + contentH;
         const int availW = renderW - 2 * S(D_SCREEN_GAP);
         const int availH = renderH - HUD_TOP_PX - HUD_BOTTOM_PX - 2 * S(D_SCREEN_GAP);
 
@@ -978,14 +976,9 @@ static int trackX(uint32_t job, int left, int right) {
 // Played part filled; a running skip's target marked. Clicking ahead of the
 // current position skips there.
 static void paintTimeline(HDC dc, int y, int height) {
-    const int margin = S(D_MARGIN);
-    const int left = s_panel.w - margin - S(D_SLIDER_W);
-    const int right = s_panel.w - margin;
-    const int mid = y + (height - S(D_SLIDER_H)) / 2;
-    overlayPanelFill(dc, left, mid, right, mid + S(D_SLIDER_H), CLR_TRACK);
-    overlayPanelFill(
-        dc, left, mid, trackX(s_jobNow, left, right), mid + S(D_SLIDER_H), CLR_TRACK_FILL
-    );
+    const int left = s_panel.w - margin() - S(D_SLIDER_W);
+    const int right = s_panel.w - margin();
+    overlaySkinSliderProgress(dc, left, y, right, y + height, trackX(s_jobNow, left, right));
 
     if (s_seeking) {
         const int x = trackX(s_seekTarget, left, right);
@@ -1017,8 +1010,7 @@ static bool skipButtonEnabled(const SkipButton &b) {
 }
 
 static void paintButtons(HDC dc, int y, int height, int group) {
-    const int margin = S(D_MARGIN);
-    const int left = s_panel.w - margin - S(D_SLIDER_W);
+    const int left = s_panel.w - margin() - S(D_SLIDER_W);
     const int gap = S(D_BUTTON_GAP);
     const int width = (S(D_SLIDER_W) - gap * (SKIP_PER_ROW - 1)) / SKIP_PER_ROW;
     int column = 0;
@@ -1034,47 +1026,101 @@ static void paintButtons(HDC dc, int y, int height, int group) {
         r.top = y + S(2);
         r.bottom = y + height - S(2);
         ++column;
-        overlayPanelFill(dc, r.left, r.top, r.right, r.bottom, CLR_TRACK);
-        SetTextColor(dc, skipButtonEnabled(SKIP_BUTTONS[b]) ? CLR_TEXT : CLR_NOTE);
-        DrawTextW(
-            dc, SKIP_BUTTONS[b].label, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX
+
+        OverlaySkinButton state = SKIN_BUTTON_DISABLED;
+        COLORREF ink = THEME_MUTED;
+
+        if (skipButtonEnabled(SKIP_BUTTONS[b])) {
+            state = SKIN_BUTTON_NORMAL;
+            ink = THEME_TEXT;
+        }
+
+        overlaySkinButton(dc, r.left, r.top, r.right, r.bottom, state);
+        overlayPanelDrawTextW(
+            dc, SKIP_BUTTONS[b].label, -1, r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+            ink
         );
         s_buttons[b] = r;
     }
 }
 
+// The speed slider: the settings screen's groove and gold handle.
+static void paintSpeed(HDC dc, int y, int height) {
+    const int left = s_panel.w - margin() - S(D_SLIDER_W);
+    const int right = s_panel.w - margin();
+    int speed = s_speed;
+
+    if (speed < SPEED_MIN) {
+        speed = SPEED_MIN;
+    }
+
+    if (speed > SPEED_MAX) {
+        speed = SPEED_MAX;
+    }
+
+    const int thumb = left + (right - left) * (speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+    const int half = height * 3 / 5;
+
+    overlaySkinSliderTrack(dc, left, y, right, y + height);
+    overlaySkinSliderThumb(dc, thumb - half, y, thumb + half, y + height);
+    s_sliderL = left;
+    s_sliderR = right;
+    s_sliderT = y;
+    s_sliderB = y + height;
+}
+
+// Heading rows sit on the load/save list's column strip and the title on the
+// menu header plate, as in the endgame statistics.
+static void paintRowBackground(HDC dc, const Row &row, int y) {
+    const int m = margin();
+
+    if (row.kind == RowKind::Title) {
+        overlaySkinTitlePlate(dc, m, y, s_panel.w - m, y + row.height - S(4), s_scale);
+        return;
+    }
+
+    if (row.kind == RowKind::Header || row.kind == RowKind::Section) {
+        overlaySkinHeaderBar(dc, m, y, s_panel.w - m, y + row.height - S(2));
+    }
+}
+
 static void paint(HDC dc) {
-    overlayPanelFill(dc, 0, 0, s_panel.w, s_panel.h, CLR_BACKGROUND);
-    overlayPanelFrame(dc, 0, 0, s_panel.w, s_panel.h, CLR_BORDER);
+    overlaySkinPanel(dc, s_panel.w, s_panel.h, SKIN_FRAME_HUD, s_scale);
     SelectObject(dc, overlayPanelFont(FONT_POINTS, false, s_scale));
     SetBkMode(dc, TRANSPARENT);
-    const int margin = S(D_MARGIN);
-    int y = margin;
+    const int m = margin();
+    int y = m;
 
     for (const Row &row : s_rows) {
-        if (!row.label.empty()) {
-            SetTextColor(dc, row.labelColor);
-            TextOutW(dc, margin, y, row.label.c_str(), (int)row.label.size());
+        paintRowBackground(dc, row, y);
+
+        // Text on a strip or plate is pushed down to sit in its middle.
+        int textY = y;
+
+        if (row.kind == RowKind::Header || row.kind == RowKind::Section) {
+            textY = y + S(3);
+        }
+
+        if (row.kind == RowKind::Title) {
+            RECT rc = {m, y, s_panel.w - m, y + row.height - S(4)};
+            overlayPanelDrawTextW(
+                dc, row.label.c_str(), (int)row.label.size(), rc,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX, THEME_TITLE
+            );
+        } else if (!row.label.empty()) {
+            int labelX = m;
+
+            if (row.kind == RowKind::Section) {
+                labelX = m + S(6);
+            }
+
+            overlayPanelTextW(
+                dc, labelX, textY, row.label.c_str(), (int)row.label.size(), row.labelColor
+            );
         }
 
         if (row.kind == RowKind::Slider) {
-            const int left = s_panel.w - margin - S(D_SLIDER_W);
-            const int right = s_panel.w - margin;
-            const int mid = y + (row.height - S(D_SLIDER_H)) / 2;
-            const int speed = s_speed < SPEED_MIN   ? SPEED_MIN
-                              : s_speed > SPEED_MAX ? SPEED_MAX
-                                                    : s_speed;
-            const int thumb = left + (right - left) * (speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
-            overlayPanelFill(dc, left, mid, right, mid + S(D_SLIDER_H), CLR_TRACK);
-            overlayPanelFill(dc, left, mid, thumb, mid + S(D_SLIDER_H), CLR_TRACK_FILL);
-            overlayPanelFill(
-                dc, thumb - S(D_THUMB_W) / 2, y + S(2), thumb + S(D_THUMB_W) / 2,
-                y + row.height - S(2), CLR_THUMB
-            );
-            s_sliderL = left;
-            s_sliderR = right;
-            s_sliderT = y;
-            s_sliderB = y + row.height;
+            paintSpeed(dc, y, row.height);
         }
 
         if (row.kind == RowKind::Timeline) {
@@ -1085,7 +1131,11 @@ static void paint(HDC dc) {
             paintButtons(dc, y, row.height, row.group);
         }
 
-        SetTextColor(dc, row.cellColor);
+        COLORREF cellColor = row.cellColor;
+
+        if (row.kind == RowKind::Header) {
+            cellColor = THEME_HEAD;
+        }
 
         for (int p = 0; p < s_columns; ++p) {
             if (row.cells[p].empty()) {
@@ -1093,13 +1143,13 @@ static void paint(HDC dc) {
             }
 
             RECT cell;
-            cell.left = margin + s_labelColW + p * s_valueColW;
+            cell.left = m + s_labelColW + p * s_valueColW;
             cell.right = cell.left + s_valueColW - S(D_CELL_PAD) / 2;
-            cell.top = y;
+            cell.top = textY;
             cell.bottom = y + row.height;
-            DrawTextW(
-                dc, row.cells[p].c_str(), (int)row.cells[p].size(), &cell,
-                DT_RIGHT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX
+            overlayPanelDrawTextW(
+                dc, row.cells[p].c_str(), (int)row.cells[p].size(), cell,
+                DT_RIGHT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX, cellColor
             );
         }
 
@@ -1178,8 +1228,10 @@ static void skipFromPanelPoint(int lx, int ly) {
     }
 }
 
+// The slack is the handle's half-width (paintSpeed), so all of a handle drawn
+// past either end of the groove still takes the click.
 static bool onSlider(int lx, int ly) {
-    const int slack = S(D_THUMB_W);
+    const int slack = (s_sliderB - s_sliderT) * 3 / 5;
     return ly >= s_sliderT && ly < s_sliderB && lx >= s_sliderL - slack && lx <= s_sliderR + slack;
 }
 

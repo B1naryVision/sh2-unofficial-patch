@@ -87,6 +87,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Decom/Recom match rule: a disbanded troop turns into a peasant on the spot and walks home](docs/features/decom-recom.md) | `base+0xf6423`, `base+0x8fa76` | Unreleased |
 | [Crash when diseased units near the top of the map stagger off it, on automatically when every player has it](docs/bugs/disease-wander-crash.md) | `base+0xeaf0a` | Unreleased |
 | [Troops ride siege towers match rule: right-click your tower to board, `D` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Unreleased |
+| [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Unreleased |
 
 ---
 

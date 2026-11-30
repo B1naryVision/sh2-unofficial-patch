@@ -1,19 +1,12 @@
 #include "keybindWidget.h"
+#include "overlayPanel.h"
+#include "overlaySkin.h"
+#include "overlayTheme.h"
 #include <cstring>
 
-// Drawing matches the auto-market editor's palette so a settings panel using
-// both looks like one control set. Text goes through TextOutW like the other
-// overlays; no float arithmetic anywhere, since the host draws from inside the
-// EndScene detour (see docs/features/auto-market.md).
-
-static const COLORREF COL_IDLE_FILL = RGB(40, 44, 58);
-static const COLORREF COL_IDLE_EDGE = RGB(90, 90, 110);
-static const COLORREF COL_IDLE_TEXT = RGB(225, 225, 230);
-static const COLORREF COL_LISTEN_FILL = RGB(64, 78, 116);
-static const COLORREF COL_LISTEN_EDGE = RGB(255, 205, 70);
-static const COLORREF COL_LISTEN_TEXT = RGB(255, 235, 150);
-static const COLORREF COL_UNBOUND_TEXT = RGB(130, 130, 140);
-static const COLORREF COL_CAPTION = RGB(180, 180, 195);
+// Drawn as one of the game's maroon menu buttons, lit while it listens, so it
+// matches optionWidget. No float arithmetic anywhere, since the host draws from
+// inside the EndScene detour (see docs/features/ui-skin.md).
 
 static const int CAPTION_GAP = 8;
 
@@ -33,18 +26,6 @@ static int toWide(const char *s, wchar_t *out, int outLen) {
 
     out[k] = 0;
     return k;
-}
-
-static void fillRect(HDC dc, const RECT &r, COLORREF color) {
-    HBRUSH br = CreateSolidBrush(color);
-    FillRect(dc, &r, br);
-    DeleteObject(br);
-}
-
-static void frameRect(HDC dc, const RECT &r, COLORREF color) {
-    HBRUSH br = CreateSolidBrush(color);
-    FrameRect(dc, &r, br);
-    DeleteObject(br);
 }
 
 // ── state ───────────────────────────────────────────────────────────────────────
@@ -214,25 +195,22 @@ bool keybindWidgetOnMessage(KeybindWidget &w, UINT msg, WPARAM wparam, LPARAM lp
 void keybindWidgetDraw(const KeybindWidget &w, HDC dc, const char *caption) {
     wchar_t text[HOTKEY_NAME_MAX];
     char name[HOTKEY_NAME_MAX];
-    COLORREF fill = COL_IDLE_FILL;
-    COLORREF edge = COL_IDLE_EDGE;
-    COLORREF ink = COL_IDLE_TEXT;
+    OverlaySkinButton state = SKIN_BUTTON_NORMAL;
+    COLORREF ink = THEME_TEXT;
 
     if (w.capturing) {
-        fill = COL_LISTEN_FILL;
-        edge = COL_LISTEN_EDGE;
-        ink = COL_LISTEN_TEXT;
+        state = SKIN_BUTTON_LIT;
+        ink = THEME_HIGHLIGHT;
         strcpy(name, PROMPT);
     } else {
         hotkeyDisplayName(w.binding, name, sizeof(name));
 
         if (!hotkeyIsBound(w.binding)) {
-            ink = COL_UNBOUND_TEXT;
+            ink = THEME_MUTED;
         }
     }
 
-    fillRect(dc, w.bounds, fill);
-    frameRect(dc, w.bounds, edge);
+    overlaySkinButton(dc, w.bounds.left, w.bounds.top, w.bounds.right, w.bounds.bottom, state);
 
     int len = toWide(name, text, HOTKEY_NAME_MAX);
     SIZE sz = {0, 0};
@@ -247,8 +225,7 @@ void keybindWidgetDraw(const KeybindWidget &w, HDC dc, const char *caption) {
         x = w.bounds.left + 4;
     }
 
-    SetTextColor(dc, ink);
-    TextOutW(dc, x, y, text, len);
+    overlayPanelTextW(dc, x, y, text, len, ink);
 
     if (caption) {
         wchar_t cap[HOTKEY_NAME_MAX];
@@ -256,10 +233,9 @@ void keybindWidgetDraw(const KeybindWidget &w, HDC dc, const char *caption) {
         SIZE capSz = {0, 0};
         GetTextExtentPoint32W(dc, cap, capLen, &capSz);
 
-        SetTextColor(dc, COL_CAPTION);
-        TextOutW(
+        overlayPanelTextW(
             dc, w.bounds.left - CAPTION_GAP - capSz.cx,
-            w.bounds.top + (w.bounds.bottom - w.bounds.top - capSz.cy) / 2, cap, capLen
+            w.bounds.top + (w.bounds.bottom - w.bounds.top - capSz.cy) / 2, cap, capLen, THEME_DIM
         );
     }
 }

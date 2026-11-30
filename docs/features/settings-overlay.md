@@ -207,7 +207,9 @@ second copy of it: a GDI bitmap the caller paints with ordinary GDI calls,
 uploaded to a `D3DPOOL_MANAGED` texture (survives device reset) and drawn as one
 alpha-blended pre-transformed quad from inside the `EndScene` hook, repainted
 only when dirty. It also owns a small font cache and the client→panel
-coordinate mapping that makes clicks land correctly windowed.
+coordinate mapping that makes clicks land correctly windowed. The panels are
+drawn in the game's own menu art and font through `overlaySkin` — see
+[ui-skin.md](ui-skin.md).
 
 **The render path is float-free**, as the `EndScene` detour requires (it is a
 mid-function hook that may have live x87 state — see

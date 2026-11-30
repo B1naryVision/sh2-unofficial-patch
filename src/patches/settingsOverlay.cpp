@@ -5,6 +5,8 @@
 #include "../core/keybindWidget.h"
 #include "../core/optionWidget.h"
 #include "../core/overlayPanel.h"
+#include "../core/overlaySkin.h"
+#include "../core/overlayTheme.h"
 #include "../replay/replaySession.h"
 #include "../replay/replayViewer.h"
 #include "../replay/replayVision.h"
@@ -36,9 +38,9 @@
 // running into it. See docs/features/ui-scale.md.
 static const int D_PANEL_X = 24;
 static const int D_PANEL_Y = 18;
-static const int D_MARGIN = 16;
-static const int D_TITLE_Y = 12;
-static const int D_CLEAR_W = 20;
+static const int D_LABEL_INDENT = 4; // labels sit this far inside a section
+static const int D_PLATE_PAD = 6; // above and below the title on its plate
+static const int D_SECTION_GAP = 10;
 static const int D_BOX_MIN_W = 140;
 static const int D_SLIDER_W = 170;
 
@@ -56,30 +58,23 @@ static const char *PROMPT = "Press any key...";
 static const char *HEAD_KEYS = "Shortcuts";
 static const char *HEAD_OPTS = "Options";
 
-// Resolved layout, in panel pixels. Rebuilt on each show.
+// Resolved layout, in panel pixels. Rebuilt on each show. The panel wears the
+// settings screen's ornate frame; the two lists each sit in a gilt section box
+// whose left and right edges are frameL/frameR.
 struct Layout {
     int scale;
     int panelX, panelY, panelW, panelH;
-    int margin;
-    int titleY, hintY, rowH;
-    int keysHeadY, keysTop;
-    int optsHeadY, optsTop;
+    int frameL, frameR; // the section boxes and the title plate
+    int margin; // label column
+    int plateTop, plateBottom, titleY, hintY, rowH;
+    int keysBoxTop, keysHeadY, keysTop, keysBoxBottom;
+    int optsBoxTop, optsHeadY, optsTop, optsBoxBottom;
     int boxTop, boxBottom, labelY; // row-local
     int ctrlL, ctrlR, trailL, clearR, markX;
     int sepY, footer1Y, footer2Y, footer3Y, statusY;
 };
 
 static Layout s_l = {};
-
-static const COLORREF COL_BG = RGB(26, 26, 34);
-static const COLORREF COL_EDGE = RGB(90, 90, 110);
-static const COLORREF COL_TITLE = RGB(255, 255, 255);
-static const COLORREF COL_LABEL = RGB(225, 225, 230);
-static const COLORREF COL_HEAD = RGB(160, 175, 215);
-static const COLORREF COL_DIM = RGB(150, 150, 165);
-static const COLORREF COL_VALUE = RGB(225, 225, 230);
-static const COLORREF COL_CONFLICT = RGB(255, 140, 140);
-static const COLORREF COL_OK = RGB(150, 220, 150);
 
 // Toggle key, [hotkeys] SettingsPanel. A modifier combination by default: the
 // game's own shortcuts are single keys, so this cannot collide with one.
@@ -538,20 +533,42 @@ static void buildLayout(Layout &l, int scale) {
     int titleLine = overlayPanelLineHeight(title);
 
     l.scale = scale;
-    l.margin = overlayScaleBy(D_MARGIN, scale);
     l.panelX = overlayScaleBy(D_PANEL_X, scale);
     l.panelY = overlayScaleBy(D_PANEL_Y, scale);
 
     int gap = overlayScaleBy(8, scale);
     int pad = overlayScaleBy(10, scale);
+    int inset = overlaySkinFrameInset(SKIN_FRAME_ORNATE, scale);
+    int secPad = overlaySkinSectionInset(scale);
+
+    l.frameL = inset;
+    l.margin = inset + secPad + overlayScaleBy(D_LABEL_INDENT, scale);
+
+    // The text that spans the panel rather than a column: centred, so it only
+    // needs to fit inside the frame.
+    int spanW = overlayPanelTextWidth(title, "Patch Settings") + 2 * secPad;
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, HINT));
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, FOOTER1));
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, FOOTER2));
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, FOOTER3));
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, STATUS_OK));
+    spanW = maxInt(spanW, overlayPanelTextWidth(body, STATUS_FAIL));
+
+    // ── rows ──
+    int boxH = line + pad;
+    l.boxTop = overlayScaleBy(3, scale);
+    l.boxBottom = l.boxTop + boxH;
+    l.labelY = l.boxTop + (boxH - line) / 2;
+    l.rowH = boxH + overlayScaleBy(6, scale);
 
     // ── columns ──
     // One control column and one trailing column across both lists, so the
-    // keybind boxes, the switches and the sliders all line up.
+    // keybind boxes, the switches and the sliders all line up. The clear
+    // button is square, as tall as a control.
     int labelW = 0;
     int ctrlW =
         maxInt(overlayPanelTextWidth(body, PROMPT) + pad, overlayScaleBy(D_BOX_MIN_W, scale));
-    int trailW = overlayScaleBy(D_CLEAR_W, scale);
+    int trailW = boxH;
 
     ctrlW = maxInt(ctrlW, overlayScaleBy(D_SLIDER_W, scale));
 
@@ -583,39 +600,34 @@ static void buildLayout(Layout &l, int scale) {
     l.ctrlL = l.markX + overlayPanelTextWidth(body, "*") + gap * 2;
     l.ctrlR = l.ctrlL + ctrlW;
     l.trailL = l.ctrlR + gap;
-    l.clearR = l.trailL + overlayScaleBy(D_CLEAR_W, scale);
+    l.clearR = l.trailL + boxH;
 
-    l.panelW = l.trailL + trailW + l.margin;
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(title, "Patch Settings") + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, HINT) + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, FOOTER1) + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, FOOTER2) + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, FOOTER3) + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, STATUS_OK) + 2 * l.margin);
-    l.panelW = maxInt(l.panelW, overlayPanelTextWidth(body, STATUS_FAIL) + 2 * l.margin);
+    l.frameR = l.trailL + trailW + overlayScaleBy(D_LABEL_INDENT, scale) + secPad;
+    l.frameR = maxInt(l.frameR, l.frameL + spanW);
+    l.panelW = l.frameR + inset;
 
-    // ── rows ──
-    int boxH = line + pad;
-    l.boxTop = overlayScaleBy(3, scale);
-    l.boxBottom = l.boxTop + boxH;
-    l.labelY = l.boxTop + (boxH - line) / 2;
-    l.rowH = boxH + overlayScaleBy(6, scale);
+    // ── rows, top to bottom ──
+    l.plateTop = inset;
+    l.plateBottom = l.plateTop + titleLine + 2 * overlayScaleBy(D_PLATE_PAD, scale);
+    l.titleY = l.plateTop + overlayScaleBy(D_PLATE_PAD, scale);
+    l.hintY = l.plateBottom + overlayScaleBy(6, scale);
 
-    l.titleY = overlayScaleBy(D_TITLE_Y, scale);
-    l.hintY = l.titleY + titleLine + overlayScaleBy(4, scale);
-
-    l.keysHeadY = l.hintY + line + overlayScaleBy(12, scale);
+    l.keysBoxTop = l.hintY + line + overlayScaleBy(8, scale);
+    l.keysHeadY = l.keysBoxTop + secPad;
     l.keysTop = l.keysHeadY + line + overlayScaleBy(4, scale);
+    l.keysBoxBottom = l.keysTop + KEY_ROW_COUNT * l.rowH + secPad;
 
-    l.optsHeadY = l.keysTop + KEY_ROW_COUNT * l.rowH + overlayScaleBy(10, scale);
+    l.optsBoxTop = l.keysBoxBottom + overlayScaleBy(D_SECTION_GAP, scale);
+    l.optsHeadY = l.optsBoxTop + secPad;
     l.optsTop = l.optsHeadY + line + overlayScaleBy(4, scale);
+    l.optsBoxBottom = l.optsTop + OPT_ROW_COUNT * l.rowH + secPad;
 
-    l.sepY = l.optsTop + OPT_ROW_COUNT * l.rowH + overlayScaleBy(10, scale);
-    l.footer1Y = l.sepY + overlayScaleBy(8, scale);
+    l.sepY = l.optsBoxBottom + overlayScaleBy(6, scale);
+    l.footer1Y = l.sepY + overlaySkinDividerHeight(scale) + overlayScaleBy(2, scale);
     l.footer2Y = l.footer1Y + line + overlayScaleBy(2, scale);
     l.footer3Y = l.footer2Y + line + overlayScaleBy(2, scale);
     l.statusY = l.footer3Y + line + overlayScaleBy(2, scale);
-    l.panelH = l.statusY + line + overlayScaleBy(10, scale);
+    l.panelH = l.statusY + line + inset;
 }
 
 // Rebuilds the layout and moves the panel and its widgets onto it. **Does float
@@ -750,56 +762,60 @@ static void persistOptionRow(OptionRow &row) {
 // Draws the layout as applyLayout built it; the render thread never rebuilds it,
 // so the bitmap and the panel bounds can never disagree.
 static void paintPanel(HDC dc) {
-    overlayPanelFill(dc, 0, 0, s_l.panelW, s_l.panelH, COL_BG);
-    overlayPanelFrame(dc, 0, 0, s_l.panelW, s_l.panelH, COL_EDGE);
+    const int scale = s_l.scale;
 
-    SelectObject(dc, overlayPanelFont(TITLE_POINTS, true, s_l.scale));
-    overlayPanelText(dc, s_l.margin, s_l.titleY, "Patch Settings", COL_TITLE);
+    overlaySkinPanel(dc, s_l.panelW, s_l.panelH, SKIN_FRAME_ORNATE, scale);
+    overlaySkinTitlePlate(dc, s_l.frameL, s_l.plateTop, s_l.frameR, s_l.plateBottom, scale);
+    overlaySkinSection(dc, s_l.frameL, s_l.keysBoxTop, s_l.frameR, s_l.keysBoxBottom, scale);
+    overlaySkinSection(dc, s_l.frameL, s_l.optsBoxTop, s_l.frameR, s_l.optsBoxBottom, scale);
 
-    SelectObject(dc, overlayPanelFont(BODY_POINTS, false, s_l.scale));
-    overlayPanelText(dc, s_l.margin, s_l.hintY, HINT, COL_DIM);
+    SelectObject(dc, overlayPanelFont(TITLE_POINTS, true, scale));
+    overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.titleY, "Patch Settings", THEME_TITLE);
+
+    SelectObject(dc, overlayPanelFont(BODY_POINTS, false, scale));
+    overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.hintY, HINT, THEME_DIM);
 
     bool anyRestart = false;
     bool anyFailed = false;
 
-    overlayPanelText(dc, s_l.margin, s_l.keysHeadY, HEAD_KEYS, COL_HEAD);
+    overlayPanelText(dc, s_l.margin, s_l.keysHeadY, HEAD_KEYS, THEME_HEAD);
 
     for (int i = 0; i < KEY_ROW_COUNT; ++i) {
         HotkeyRow &row = s_keyRows[i];
         int top = keyRowTop(i);
-        COLORREF ink = COL_LABEL;
+        COLORREF ink = THEME_TEXT;
 
         if (rowConflicts(i)) {
-            ink = COL_CONFLICT;
+            ink = THEME_BAD;
         }
 
         overlayPanelText(dc, s_l.margin, top + s_l.labelY, row.label, ink);
 
         if (!row.installed()) {
-            overlayPanelText(dc, s_l.markX, top + s_l.labelY, "*", COL_DIM);
+            overlayPanelText(dc, s_l.markX, top + s_l.labelY, "*", THEME_DIM);
             anyRestart = true;
         }
 
         keybindWidgetDraw(row.widget, dc, nullptr);
 
         if (row.allowUnbind) {
-            overlayPanelFrame(
-                dc, s_l.trailL, top + s_l.boxTop, s_l.clearR, top + s_l.boxBottom, COL_EDGE
+            overlaySkinBox(
+                dc, s_l.trailL, top + s_l.boxTop, s_l.clearR, top + s_l.boxBottom, false
             );
-            overlayPanelTextCentered(dc, s_l.trailL, s_l.clearR, top + s_l.labelY, "x", COL_DIM);
+            overlayPanelTextCentered(dc, s_l.trailL, s_l.clearR, top + s_l.labelY, "x", THEME_DIM);
         }
     }
 
-    overlayPanelText(dc, s_l.margin, s_l.optsHeadY, HEAD_OPTS, COL_HEAD);
+    overlayPanelText(dc, s_l.margin, s_l.optsHeadY, HEAD_OPTS, THEME_HEAD);
 
     for (int i = 0; i < OPT_ROW_COUNT; ++i) {
         OptionRow &row = s_optRows[i];
         int top = optRowTop(i);
 
-        overlayPanelText(dc, s_l.margin, top + s_l.labelY, row.label, COL_LABEL);
+        overlayPanelText(dc, s_l.margin, top + s_l.labelY, row.label, THEME_TEXT);
 
         if (row.failed()) {
-            overlayPanelText(dc, s_l.markX, top + s_l.labelY, "!", COL_CONFLICT);
+            overlayPanelText(dc, s_l.markX, top + s_l.labelY, "!", THEME_BAD);
             anyFailed = true;
         }
 
@@ -809,29 +825,25 @@ static void paintPanel(HDC dc) {
         optionDisplayText(row, row.widget.value, text, sizeof(text));
 
         if (text[0]) {
-            overlayPanelText(dc, s_l.trailL, top + s_l.labelY, text, COL_VALUE);
+            overlayPanelText(dc, s_l.trailL, top + s_l.labelY, text, THEME_TEXT);
         }
     }
 
-    int sepInset = overlayScaleBy(12, s_l.scale);
-    overlayPanelFill(
-        dc, sepInset, s_l.sepY, s_l.panelW - sepInset, s_l.sepY + overlayScaleBy(1, s_l.scale),
-        RGB(58, 58, 74)
-    );
-    overlayPanelText(dc, s_l.margin, s_l.footer1Y, FOOTER1, COL_DIM);
+    overlaySkinDivider(dc, s_l.frameL, s_l.frameR, s_l.sepY, scale);
+    overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.footer1Y, FOOTER1, THEME_DIM);
 
     if (anyRestart) {
-        overlayPanelText(dc, s_l.margin, s_l.footer2Y, FOOTER2, COL_DIM);
+        overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.footer2Y, FOOTER2, THEME_DIM);
     }
 
     if (anyFailed) {
-        overlayPanelText(dc, s_l.margin, s_l.footer3Y, FOOTER3, COL_DIM);
+        overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.footer3Y, FOOTER3, THEME_DIM);
     }
 
     if (s_status == STATUS_SAVED) {
-        overlayPanelText(dc, s_l.margin, s_l.statusY, STATUS_OK, COL_OK);
+        overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.statusY, STATUS_OK, THEME_GOOD);
     } else if (s_status == STATUS_FAILED) {
-        overlayPanelText(dc, s_l.margin, s_l.statusY, STATUS_FAIL, COL_CONFLICT);
+        overlayPanelTextCentered(dc, s_l.frameL, s_l.frameR, s_l.statusY, STATUS_FAIL, THEME_BAD);
     }
 }
 

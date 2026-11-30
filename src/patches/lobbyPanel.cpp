@@ -3,6 +3,8 @@
 #include "../core/frameTick.h"
 #include "../core/keybindWidget.h"
 #include "../core/overlayPanel.h"
+#include "../core/overlaySkin.h"
+#include "../core/overlayTheme.h"
 #include "../core/screens.h"
 #include "../core/steamLobby.h"
 #include "handshake.h"
@@ -21,23 +23,16 @@
 static const uintptr_t LOBBY_DRAW_SLOT_RVA = 0x5e2c64; // Pane vtable 0x9e2c54, slot 4 (draw)
 static const uintptr_t LOBBY_DRAW_RVA = 0x29f650; // ScenarioLobbyScreen::draw
 
-static const COLORREF COL_BG = RGB(26, 26, 34);
-static const COLORREF COL_EDGE = RGB(90, 90, 110);
-static const COLORREF COL_TITLE = RGB(255, 255, 255);
-static const COLORREF COL_NAME = RGB(225, 225, 230);
-static const COLORREF COL_DIM = RGB(150, 150, 165);
-static const COLORREF COL_OK = RGB(150, 220, 150);
-static const COLORREF COL_BAD = RGB(255, 140, 140);
-
-static const BYTE PANEL_ALPHA = 230;
+// Nearly opaque: the panel wears the settings screen's ornate frame, and the
+// lobby behind it is menu art, not the battlefield.
+static const BYTE PANEL_ALPHA = 245;
 static const int TITLE_POINTS = 11;
 static const int BODY_POINTS = 10;
 
 // Design pixels at 1080p; scaled through overlayScaleBy. See docs/features/ui-scale.md.
 static const int D_EDGE = 16; // gap to the right and top of the screen
-static const int D_MARGIN = 10;
 static const int D_COL_GAP = 16;
-static const int D_ROW_PAD = 3;
+static const int D_ROW_PAD = 6; // leaves a gap between stacked rule buttons
 static const int D_MIN_W = 220;
 static const int D_BUTTON_PAD = 6; // around a rule's state, where the host clicks
 
@@ -78,6 +73,7 @@ struct Layout {
     int titleY;
     int rowsTop;
     int statusY;
+    int dividerY;
     int rulesHeadY;
     int rulesTop;
     int hintY;
@@ -224,7 +220,7 @@ static void buildLayout() {
     HFONT body = overlayPanelFont(BODY_POINTS, false, scale);
     HDC dc = GetDC(NULL);
     HFONT prev = (HFONT)SelectObject(dc, body);
-    int margin = overlayScaleBy(D_MARGIN, scale);
+    int margin = overlaySkinFrameInset(SKIN_FRAME_ORNATE, scale);
     int gap = overlayScaleBy(D_COL_GAP, scale);
     int nameW = 0;
     int versionW = 0;
@@ -275,7 +271,9 @@ static void buildLayout() {
     s_layout.nameX = margin;
     s_layout.versionX = s_layout.nameX + nameW + gap;
     s_layout.hostX = s_layout.versionX + versionW + gap;
-    s_layout.rulesHeadY = s_layout.statusY + s_layout.lineH + overlayScaleBy(10, scale);
+    s_layout.dividerY = s_layout.statusY + s_layout.lineH + overlayScaleBy(4, scale);
+    s_layout.rulesHeadY =
+        s_layout.dividerY + overlaySkinDividerHeight(scale) + overlayScaleBy(2, scale);
     s_layout.rulesTop = s_layout.rulesHeadY + s_layout.rowH;
     s_layout.buttonPad = overlayScaleBy(D_BUTTON_PAD, scale);
     s_layout.ruleStateX = s_layout.nameX + ruleLabelW + gap + s_layout.buttonPad;
@@ -312,46 +310,44 @@ static void buildLayout() {
 
 static void paintPanel(HDC dc) {
     char version[40];
+    int margin = s_layout.nameX;
 
-    overlayPanelFill(dc, 0, 0, s_panel.w, s_panel.h, COL_BG);
-    overlayPanelFrame(dc, 0, 0, s_panel.w, s_panel.h, COL_EDGE);
+    overlaySkinPanel(dc, s_panel.w, s_panel.h, SKIN_FRAME_ORNATE, s_content.scale);
 
     SelectObject(dc, overlayPanelFont(TITLE_POINTS, true, s_content.scale));
-    overlayPanelText(dc, s_layout.nameX, s_layout.titleY, TITLE, COL_TITLE);
+    overlayPanelText(dc, s_layout.nameX, s_layout.titleY, TITLE, THEME_TITLE);
 
     SelectObject(dc, overlayPanelFont(BODY_POINTS, false, s_content.scale));
 
     for (int i = 0; i < s_content.count; ++i) {
         const LobbyPlayer &p = s_content.players[i];
         int y = s_layout.rowsTop + i * s_layout.rowH;
-        COLORREF versionColor = COL_BAD;
-
-        SetTextColor(dc, COL_NAME);
+        COLORREF versionColor = THEME_BAD;
 
         if (p.name[0]) {
-            TextOutW(dc, s_layout.nameX, y, p.name, (int)wcslen(p.name));
+            overlayPanelTextW(dc, s_layout.nameX, y, p.name, (int)wcslen(p.name), THEME_TEXT);
         } else {
-            TextOutW(dc, s_layout.nameX, y, L"?", 1);
+            overlayPanelTextW(dc, s_layout.nameX, y, L"?", 1, THEME_TEXT);
         }
 
         if (playerCompatible(p)) {
-            versionColor = COL_OK;
+            versionColor = THEME_GOOD;
         }
 
         versionText(p, version, sizeof(version));
         overlayPanelText(dc, s_layout.versionX, y, version, versionColor);
 
         if (p.isOwner) {
-            overlayPanelText(dc, s_layout.hostX, y, HOST_TAG, COL_DIM);
+            overlayPanelText(dc, s_layout.hostX, y, HOST_TAG, THEME_DIM);
         }
     }
 
-    COLORREF statusColor = COL_DIM;
+    COLORREF statusColor = THEME_DIM;
 
     if (s_content.status == STATUS_EVERYONE || s_content.status == STATUS_SINGLE_PLAYER) {
-        statusColor = COL_OK;
+        statusColor = THEME_GOOD;
     } else if (s_content.status == STATUS_NOT_EVERYONE) {
-        statusColor = COL_BAD;
+        statusColor = THEME_BAD;
     }
 
     overlayPanelText(
@@ -362,26 +358,24 @@ static void paintPanel(HDC dc) {
         return;
     }
 
-    overlayPanelText(dc, s_layout.nameX, s_layout.rulesHeadY, RULES_HEAD, COL_TITLE);
+    overlaySkinDivider(dc, margin, s_panel.w - margin, s_layout.dividerY, s_content.scale);
+    overlayPanelText(dc, s_layout.nameX, s_layout.rulesHeadY, RULES_HEAD, THEME_HEAD);
 
     for (int i = 0; i < s_content.ruleCount; ++i) {
         const MatchRuleView &rule = s_content.rules[i];
         int y = s_layout.rulesTop + i * s_layout.rowH;
-        COLORREF stateColor = COL_DIM;
+        COLORREF stateColor = THEME_DIM;
 
         if (rule.multiplayerOnly) {
-            stateColor = COL_DIM;
+            stateColor = THEME_DIM;
         } else if (!rule.everyoneSupports) {
-            stateColor = COL_BAD;
+            stateColor = THEME_BAD;
         } else if (rule.proposed) {
-            stateColor = COL_OK;
+            stateColor = THEME_GOOD;
         }
 
-        overlayPanelText(dc, s_layout.nameX, y, rule.label, COL_NAME);
-        overlayPanelText(dc, s_layout.ruleStateX, y, ruleStateText(rule), stateColor);
-
         // Only the host can switch a rule, and only one everyone can run, so
-        // only those get a button shape. In single player, the options marked
+        // only those are drawn as buttons. In single player, the options marked
         // for it are the player's own to switch.
         bool switchable = s_content.localIsHost && rule.everyoneSupports && !rule.fix;
 
@@ -390,16 +384,27 @@ static void paintPanel(HDC dc) {
         }
 
         if (switchable) {
-            overlayPanelFrame(
-                dc, s_layout.ruleStateX - s_layout.buttonPad, y - 1,
+            OverlaySkinButton state = SKIN_BUTTON_NORMAL;
+
+            if (rule.proposed) {
+                state = SKIN_BUTTON_LIT;
+            }
+
+            int inset = (s_layout.rowH - s_layout.lineH) / 3;
+
+            overlaySkinButton(
+                dc, s_layout.ruleStateX - s_layout.buttonPad, y - inset,
                 s_layout.ruleStateX + s_layout.ruleStateW + s_layout.buttonPad,
-                y + s_layout.rowH - 1, COL_EDGE
+                y + s_layout.lineH + inset, state
             );
         }
+
+        overlayPanelText(dc, s_layout.nameX, y, rule.label, THEME_TEXT);
+        overlayPanelText(dc, s_layout.ruleStateX, y, ruleStateText(rule), stateColor);
     }
 
     if (s_content.localIsHost) {
-        overlayPanelText(dc, s_layout.nameX, s_layout.hintY, HOST_HINT, COL_DIM);
+        overlayPanelText(dc, s_layout.nameX, s_layout.hintY, HOST_HINT, THEME_DIM);
     }
 }
 

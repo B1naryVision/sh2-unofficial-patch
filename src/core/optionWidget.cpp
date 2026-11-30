@@ -1,50 +1,23 @@
 #include "optionWidget.h"
+#include "overlayPanel.h"
+#include "overlaySkin.h"
+#include "overlayTheme.h"
 #include <cstring>
 
-// Palette matches keybindWidget so the two control types read as one set.
-// Integer arithmetic only; the host draws from inside the EndScene detour.
+// Drawn with the game's settings-screen art (overlaySkin.h), like keybindWidget,
+// so the two control types read as one set. Integer arithmetic only; the host
+// draws from inside the EndScene detour.
 
-static const COLORREF COL_TRACK_FILL = RGB(30, 33, 44);
-static const COLORREF COL_TRACK_EDGE = RGB(90, 90, 110);
-static const COLORREF COL_TRACK_DONE = RGB(64, 78, 116);
-static const COLORREF COL_HANDLE_FILL = RGB(150, 165, 205);
-static const COLORREF COL_HANDLE_DRAG = RGB(255, 205, 70);
-static const COLORREF COL_BTN_FILL = RGB(40, 44, 58);
-static const COLORREF COL_BTN_EDGE = RGB(90, 90, 110);
-static const COLORREF COL_BTN_TEXT = RGB(225, 225, 230);
-
-// Handle width, as a fraction of the track height, and the inset of the filled
-// portion. Both are in panel pixels, so they follow the host's scaling.
-static const int HANDLE_DIVISOR = 2;
+// Handle width as a fraction of the control height (6/5): the game's slider
+// handle is a wide gold bar. In panel pixels, so it follows the host's scaling.
+static const int HANDLE_NUM = 6;
+static const int HANDLE_DEN = 5;
 
 // Only one widget may be dragged at a time; this also backs
 // optionWidgetDragActive(), which the host consults before swallowing motion.
 static OptionWidget *s_dragging = nullptr;
 
 // ── helpers ─────────────────────────────────────────────────────────────────────
-static int toWide(const char *s, wchar_t *out, int outLen) {
-    int k = 0;
-
-    for (const char *p = s; *p && k < outLen - 1; ++p) {
-        out[k++] = (wchar_t)(unsigned char)*p;
-    }
-
-    out[k] = 0;
-    return k;
-}
-
-static void fillRect(HDC dc, const RECT &r, COLORREF color) {
-    HBRUSH br = CreateSolidBrush(color);
-    FillRect(dc, &r, br);
-    DeleteObject(br);
-}
-
-static void frameRect(HDC dc, const RECT &r, COLORREF color) {
-    HBRUSH br = CreateSolidBrush(color);
-    FrameRect(dc, &r, br);
-    DeleteObject(br);
-}
-
 static int clampInt(int v, int lo, int hi) {
     if (v < lo) {
         return lo;
@@ -77,7 +50,7 @@ static int trackWidth(const OptionWidget &w) {
 // the extremes of the track without the box leaving it.
 static int handleWidth(const OptionWidget &w) {
     int height = (int)(w.bounds.bottom - w.bounds.top);
-    int width = height / HANDLE_DIVISOR;
+    int width = height * HANDLE_NUM / HANDLE_DEN;
 
     if (width < 4) {
         width = 4;
@@ -245,64 +218,60 @@ bool optionWidgetTakeChanged(OptionWidget &w) {
 }
 
 // ── drawing ─────────────────────────────────────────────────────────────────────
+// Vertical position of one line of the selected font, centred in the box.
+static int textTop(const OptionWidget &w, HDC dc) {
+    TEXTMETRICW tm = {};
+    GetTextMetricsW(dc, &tm);
+
+    return (int)w.bounds.top + ((int)(w.bounds.bottom - w.bounds.top) - tm.tmHeight) / 2;
+}
+
+// A two-way choice named "Off"/"On" is a switch, drawn as the settings screen
+// draws one: the tick or cross, then the state beside it. The click target is
+// still the whole box.
+static bool isSwitch(const OptionWidget &w) {
+    if (w.choiceCount != 2 || !w.choices || !w.choices[0] || !w.choices[1]) {
+        return false;
+    }
+
+    return strcmp(w.choices[0], "Off") == 0 && strcmp(w.choices[1], "On") == 0;
+}
+
+static void drawSwitch(const OptionWidget &w, HDC dc) {
+    int side = (int)(w.bounds.bottom - w.bounds.top);
+    int l = (int)w.bounds.left;
+    int t = (int)w.bounds.top;
+    bool on = w.value == 1;
+
+    overlaySkinCheck(dc, l, t, l + side, t + side, on);
+    overlayPanelText(dc, l + side + side / 3, textTop(w, dc), w.choices[w.value], THEME_TEXT);
+}
+
 static void drawChoice(const OptionWidget &w, HDC dc) {
+    if (isSwitch(w)) {
+        drawSwitch(w, dc);
+        return;
+    }
+
     const char *name = "";
 
     if (w.choices && w.value >= 0 && w.value < w.choiceCount && w.choices[w.value]) {
         name = w.choices[w.value];
     }
 
-    fillRect(dc, w.bounds, COL_BTN_FILL);
-    frameRect(dc, w.bounds, COL_BTN_EDGE);
-
-    wchar_t text[64];
-    int len = toWide(name, text, 64);
-    SIZE sz = {0, 0};
-    GetTextExtentPoint32W(dc, text, len, &sz);
-
-    int x = (int)w.bounds.left + ((int)(w.bounds.right - w.bounds.left) - sz.cx) / 2;
-    int y = (int)w.bounds.top + ((int)(w.bounds.bottom - w.bounds.top) - sz.cy) / 2;
-
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, COL_BTN_TEXT);
-    TextOutW(dc, x, y, text, len);
+    overlaySkinButton(
+        dc, w.bounds.left, w.bounds.top, w.bounds.right, w.bounds.bottom, SKIN_BUTTON_NORMAL
+    );
+    overlayPanelTextCentered(dc, w.bounds.left, w.bounds.right, textTop(w, dc), name, THEME_TEXT);
 }
 
 static void drawSlider(const OptionWidget &w, HDC dc) {
-    int height = (int)(w.bounds.bottom - w.bounds.top);
-    int grooveH = height / 3;
-
-    if (grooveH < 3) {
-        grooveH = 3;
-    }
-
-    RECT groove;
-    groove.left = w.bounds.left;
-    groove.right = w.bounds.right;
-    groove.top = w.bounds.top + (height - grooveH) / 2;
-    groove.bottom = groove.top + grooveH;
-
-    fillRect(dc, groove, COL_TRACK_FILL);
+    overlaySkinSliderTrack(dc, w.bounds.left, w.bounds.top, w.bounds.right, w.bounds.bottom);
 
     int handleX = xFromValue(w);
-    RECT done = groove;
-    done.right = handleX;
-
-    if (done.right > done.left) {
-        fillRect(dc, done, COL_TRACK_DONE);
-    }
-
-    frameRect(dc, groove, COL_TRACK_EDGE);
-
     int half = handleWidth(w) / 2;
-    RECT handle;
-    handle.left = handleX - half;
-    handle.right = handleX + half;
-    handle.top = w.bounds.top;
-    handle.bottom = w.bounds.bottom;
 
-    fillRect(dc, handle, w.dragging ? COL_HANDLE_DRAG : COL_HANDLE_FILL);
-    frameRect(dc, handle, COL_TRACK_EDGE);
+    overlaySkinSliderThumb(dc, handleX - half, w.bounds.top, handleX + half, w.bounds.bottom);
 }
 
 void optionWidgetDraw(const OptionWidget &w, HDC dc) {

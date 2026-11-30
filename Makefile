@@ -24,6 +24,8 @@ SRCS = src/dllmain.cpp \
        src/core/keybindWidget.cpp \
        src/core/optionWidget.cpp \
        src/core/overlayPanel.cpp \
+       src/core/overlaySkin.cpp \
+       src/core/skinRaster.cpp \
        src/core/hook.cpp \
        src/core/log.cpp \
        src/core/frameTick.cpp \
@@ -95,7 +97,7 @@ SRCS = src/dllmain.cpp \
        src/replay/seekProbe.cpp \
        src/replay/spectatorGuard.cpp
 
-HDRS = $(wildcard src/*.h src/core/*.h src/proxy/*.h src/patches/*.h src/patches/endgameStats/*.h src/patches/autoMarket/*.h src/replay/*.h)
+HDRS = $(wildcard src/*.h src/core/*.h src/third_party/*.h src/proxy/*.h src/patches/*.h src/patches/endgameStats/*.h src/patches/autoMarket/*.h src/replay/*.h)
 
 DEPLOY_PATH = /mnt/c/Games/Steam/steamapps/common/Stronghold\ 2/
 
@@ -157,13 +159,57 @@ $(TEST_BIN): $(TEST_SRCS) $(HDRS) tests/host/windows.h
 	$(HOSTCXX) -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined \
 	    -fno-sanitize-recover=all -Itests/host -Isrc -o $@ $(TEST_SRCS)
 
+# Paints sample panels with the shipped skin, text and widget code into image
+# files, so the overlays' look can be judged without starting the game. A
+# Windows exe (it needs GDI); from WSL run it as
+#   tools/skin-preview/skin-preview.exe "C:\Games\...\Stronghold 2" "$(wslpath -w <dir>)"
+# Not shipped.
+PREVIEW      = tools/skin-preview/skin-preview.exe
+PREVIEW_SRCS = tools/skin-preview/skinPreview.cpp src/core/overlayPanel.cpp \
+               src/core/overlaySkin.cpp src/core/skinRaster.cpp src/core/optionWidget.cpp \
+               src/core/keybindWidget.cpp src/core/hotkey.cpp
+
+$(PREVIEW): $(PREVIEW_SRCS) $(HDRS)
+	$(CXX) -m32 -O2 -std=c++17 -Wall -Wextra -Isrc -mconsole -static-libgcc -static-libstdc++ \
+	    -o $@ $(PREVIEW_SRCS) -lgdi32 -luser32
+
+skin-preview: $(PREVIEW)
+
+# Host-side tests of the overlay skin's pixel code: decoding, scaled
+# compositing and clipping, plus a decode of every game file the skin crops
+# (skipped when the game is not installed; SH2_DIR overrides the path).
+SKIN_TEST_BIN  = tests/skin-tests
+SKIN_TEST_SRCS = tests/skinTests.cpp src/core/skinRaster.cpp
+
+$(SKIN_TEST_BIN): $(SKIN_TEST_SRCS) src/core/skinRaster.h src/third_party/stb_image.h
+	$(HOSTCXX) -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined \
+	    -fno-sanitize-recover=all -Isrc -o $@ $(SKIN_TEST_SRCS)
+
+# The panels paint from inside the EndScene detour, where the interrupted code
+# may hold live x87 state, and the skin decodes the game's images on that path
+# the first time a panel opens. So the decoder and compositor must contain no
+# floating-point instruction at all: compile them for the DLL and refuse any
+# x87 or SSE mnemonic.
+SKIN_FPU_OBJ = tests/skinRaster-fpu-check.o
+
+skin-fpu-check: src/core/skinRaster.cpp src/core/skinRaster.h src/third_party/stb_image.h
+	$(CXX) $(CXXFLAGS) -c src/core/skinRaster.cpp -o $(SKIN_FPU_OBJ)
+	@FPU="$$(i686-w64-mingw32-objdump -d $(SKIN_FPU_OBJ) \
+	    | awk -F'\t' 'NF>=3 {split($$3, a, " "); m = a[1]; \
+	        if (m ~ /^f/ || m ~ /^cvt/ || m ~ /(ss|sd|ps|pd)$$/) print m}' \
+	    | sort -u | tr '\n' ' ')"; \
+	if [ -n "$$FPU" ]; then echo "skinRaster.cpp uses floating point: $$FPU"; exit 1; fi; \
+	echo "skinRaster.cpp: no floating-point instructions"
+
 # Run with address-space randomization off: GCC 9's AddressSanitizer runtime
 # intermittently spins in "AddressSanitizer:DEADLYSIGNAL" when the kernel's
 # mmap randomization lands a mapping where it wants its shadow memory.
-test: $(TEST_BIN)
+test: $(TEST_BIN) $(SKIN_TEST_BIN) skin-fpu-check
 	setarch $$(uname -m) -R ./$(TEST_BIN)
+	setarch $$(uname -m) -R ./$(SKIN_TEST_BIN)
 
 clean:
-	rm -f $(TARGET) $(RES) $(TOOL) $(TOOL_RES) $(TOOL_TEST) $(TEST_BIN)
+	rm -f $(TARGET) $(RES) $(TOOL) $(TOOL_RES) $(TOOL_TEST) $(TEST_BIN) $(SKIN_TEST_BIN) \
+	    $(SKIN_FPU_OBJ) $(PREVIEW)
 
-.PHONY: all debug deploy tool tool-test test clean
+.PHONY: all debug deploy tool tool-test test skin-fpu-check skin-preview clean

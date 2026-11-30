@@ -108,7 +108,8 @@ int overlayScaleFixed();
 // render target pass their own percent rather than the resolved one.
 int overlayScaleBy(int designPx, int percent);
 
-// Shared font cache (Segoe UI). `designPoints` is the point size the panel was
+// Shared font cache: the game's menu font (overlaySkin.h), or Segoe UI when it
+// could not be loaded. `designPoints` is the point size the panel was
 // authored at on a 96-DPI display; the real height is derived from that and
 // `percent`, never from the desktop DPI. Valid for the process lifetime.
 HFONT overlayPanelFont(int designPoints, bool bold, int percent);
@@ -120,8 +121,15 @@ int overlayPanelLineHeight(HFONT font);
 int overlayPanelTextWidth(HFONT font, const char *text);
 
 // GDI conveniences shared by the panels; `text` is ASCII, drawn as UTF-16.
+// Every text call draws the drop shadow the game's menus use.
 void overlayPanelFill(HDC dc, int l, int t, int r, int b, COLORREF color);
 void overlayPanelFrame(HDC dc, int l, int t, int r, int b, COLORREF color);
 void overlayPanelText(HDC dc, int x, int y, const char *text, COLORREF color);
 void overlayPanelTextCentered(HDC dc, int l, int r, int y, const char *text, COLORREF color);
 void overlayPanelTextRight(HDC dc, int right, int y, const char *text, COLORREF color);
+
+// The same for text that is already UTF-16 (player names, table cells).
+void overlayPanelTextW(HDC dc, int x, int y, const wchar_t *text, int len, COLORREF color);
+void overlayPanelDrawTextW(
+    HDC dc, const wchar_t *text, int len, const RECT &rc, UINT format, COLORREF color
+);

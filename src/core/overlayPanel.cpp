@@ -1,6 +1,8 @@
 #include "overlayPanel.h"
 #include "config.h"
 #include "d3dHook.h"
+#include "overlaySkin.h"
+#include "overlayTheme.h"
 #include <cstdint>
 #include <cstring>
 #include <d3d9.h>
@@ -93,6 +95,12 @@ int overlayScalePercent() {
 }
 
 // ── font cache ──────────────────────────────────────────────────────────────────
+// The game's menu font when it could be registered (overlaySkin.cpp), Segoe UI
+// otherwise. Junius has a smaller x-height than Segoe UI, so it is set a size
+// up to read at the same size the layouts were tuned for. Layouts measure their
+// text, so either face fits the boxes it gets.
+static const int JUNIUS_SIZE_PCT = 112;
+
 // Keyed on the resolved pixel height, so a scale change simply lands on a
 // different entry. Sixty-four slots covers the four sizes the panels use across
 // many scales: the resolved one, any shrink-to-fit steps below it, and repeated
@@ -111,7 +119,14 @@ HFONT overlayPanelFont(int designPoints, bool bold, int percent) {
     // Points at 96 DPI -> design pixels, then into panel pixels. The desktop
     // DPI is deliberately not consulted: the panel is drawn into the game's
     // backbuffer, so its own scale is the only one that means anything here.
+    const wchar_t *face = overlaySkinFontFace();
     int pixelHeight = overlayScaleBy(MulDiv(designPoints, 96, 72), percent);
+
+    if (face) {
+        pixelHeight = pixelHeight * JUNIUS_SIZE_PCT / 100;
+    } else {
+        face = L"Segoe UI";
+    }
 
     if (pixelHeight < 8) {
         pixelHeight = 8;
@@ -163,7 +178,7 @@ HFONT overlayPanelFont(int designPoints, bool bold, int percent) {
 
     HFONT font = CreateFontW(
         -pixelHeight, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-        CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI"
+        CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face
     );
 
     if (!font) {
@@ -203,11 +218,54 @@ void overlayPanelFrame(HDC dc, int l, int t, int r, int b, COLORREF color) {
     DeleteObject(br);
 }
 
+// Every string gets the drop shadow the game's menus draw under their text: on
+// leather, unshadowed text loses its edges. The offset grows with the font so
+// it stays visible at large scales.
+static int shadowOffset(HDC dc) {
+    TEXTMETRICW tm = {};
+    GetTextMetricsW(dc, &tm);
+
+    int offset = tm.tmHeight / 18;
+
+    if (offset < 1) {
+        offset = 1;
+    }
+
+    if (offset > 3) {
+        offset = 3;
+    }
+
+    return offset;
+}
+
+void overlayPanelTextW(HDC dc, int x, int y, const wchar_t *text, int len, COLORREF color) {
+    int d = shadowOffset(dc);
+
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, THEME_SHADOW);
+    TextOutW(dc, x + d, y + d, text, len);
+    SetTextColor(dc, color);
+    TextOutW(dc, x, y, text, len);
+}
+
+void overlayPanelDrawTextW(
+    HDC dc, const wchar_t *text, int len, const RECT &rc, UINT format, COLORREF color
+) {
+    int d = shadowOffset(dc);
+    RECT shadow = {rc.left + d, rc.top + d, rc.right + d, rc.bottom + d};
+    RECT copy = rc;
+
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, THEME_SHADOW);
+    DrawTextW(dc, text, len, &shadow, format);
+    SetTextColor(dc, color);
+    DrawTextW(dc, text, len, &copy, format);
+}
+
 void overlayPanelText(HDC dc, int x, int y, const char *text, COLORREF color) {
     wchar_t w[128];
     int len = toWide(text, w, 128);
-    SetTextColor(dc, color);
-    TextOutW(dc, x, y, w, len);
+    overlayPanelTextW(dc, x, y, w, len, color);
 }
 
 void overlayPanelTextCentered(HDC dc, int l, int r, int y, const char *text, COLORREF color) {
@@ -215,8 +273,7 @@ void overlayPanelTextCentered(HDC dc, int l, int r, int y, const char *text, COL
     int len = toWide(text, w, 128);
     SIZE sz = {0, 0};
     GetTextExtentPoint32W(dc, w, len, &sz);
-    SetTextColor(dc, color);
-    TextOutW(dc, l + (r - l - sz.cx) / 2, y, w, len);
+    overlayPanelTextW(dc, l + (r - l - sz.cx) / 2, y, w, len, color);
 }
 
 void overlayPanelTextRight(HDC dc, int right, int y, const char *text, COLORREF color) {
@@ -224,8 +281,7 @@ void overlayPanelTextRight(HDC dc, int right, int y, const char *text, COLORREF 
     int len = toWide(text, w, 128);
     SIZE sz = {0, 0};
     GetTextExtentPoint32W(dc, w, len, &sz);
-    SetTextColor(dc, color);
-    TextOutW(dc, right - sz.cx, y, w, len);
+    overlayPanelTextW(dc, right - sz.cx, y, w, len, color);
 }
 
 // ── measuring ───────────────────────────────────────────────────────────────────

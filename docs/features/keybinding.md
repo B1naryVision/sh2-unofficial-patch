@@ -174,9 +174,10 @@ those hotkeys muted with no visible cause.
 ## Drawing
 
 `keybindWidgetDraw` renders into the host's DC with the host's selected font,
-in the auto-market editor's palette so mixed panels look like one control set:
-a filled, framed box with the binding name centred, the caption right-aligned
-just left of it, and a yellow border plus "Press any key..." while listening.
+as one of the game's maroon menu buttons (see [ui-skin.md](ui-skin.md)), so it
+matches the option widgets beside it: the binding name centred, the caption
+right-aligned just left of it, and the lit button plus "Press any key..." while
+listening.
 
 It does no float arithmetic. The overlays draw from inside the `EndScene`
 detour, which is a mid-function hook that may have live x87 state — see

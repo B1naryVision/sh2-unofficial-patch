@@ -331,6 +331,13 @@ const PATCHES = [
     how:"Automatic. If you want them larger or smaller, set Scale under [ui] to a percentage between 50 and 300."
   },
   {
+    id:"ui-skin", cat:"interface", kind:"improvement", version:"next", mp:"solo",
+    title:"Patch panels that look like part of the game",
+    was:"The patch's panels were plain grey boxes that looked out of place next to Stronghold 2's own menus.",
+    now:"Every patch panel now uses the game's own leather, gold frames, buttons, switches and lettering, taken from your own copy of the game. The panels shown over the battlefield get a lighter frame so they hide less of the map.",
+    how:"Automatic."
+  },
+  {
     id:"dll-chaining", cat:"interface", kind:"feature", version:"0.8.0", mp:"solo",
     title:"Use the patch together with DXVK or ReShade",
     was:"The patch and graphics add-ons such as DXVK, ReShade or dgVoodoo all need the same file name in the game folder, so you could only have one of them.",
@@ -355,7 +362,8 @@ const HISTORY = [
     "The host can cap the highest rank anyone may reach in a match",
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
     "Troops can ride siege towers into battle and fight from the top",
-    "Fixed a crash when disease spreads near the top edge of the map"
+    "Fixed a crash when disease spreads near the top edge of the map",
+    "The patch's panels now look like the game's own menus"
   ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"

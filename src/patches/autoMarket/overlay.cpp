@@ -2,6 +2,8 @@
 #include "../../core/d3dHook.h"
 #include "../../core/hotkey.h"
 #include "../../core/overlayPanel.h"
+#include "../../core/overlaySkin.h"
+#include "../../core/overlayTheme.h"
 #include "autoMarket.h"
 #include <cstdio>
 #include <cstring>
@@ -23,16 +25,17 @@
 static const int D_PANEL_X = 24;
 static const int D_PANEL_Y = 18;
 static const int D_MARGIN = 16; // text inset from the panel edge
-static const int D_TITLE_Y = 10;
 static const int D_CELL_PAD = 6; // value cell inset
 static const int D_COL_GAP = 16; // name column -> first value cell
 static const int D_FIELD_GAP = 8; // between the two value cells
-static const int D_ARROW_W = 20; // preset < and > buttons
 static const int D_NAME_MIN = 120; // preset name box
 static const int D_ROW_H = 19; // authored good-row pitch
 static const int D_ROW_GAP = 2; // between one good row and the next
 static const int D_CAT_H = 23; // authored category-header pitch
 static const int D_CAT_GAP = 4;
+
+// Slightly see-through: the panel is drawn over the battlefield.
+static const BYTE PANEL_ALPHA = 240;
 
 static const int TITLE_POINTS = 16;
 static const int BODY_POINTS = 12;
@@ -94,7 +97,8 @@ static void buildLayout(Layout &l, int scale) {
     int titleLine = overlayPanelLineHeight(title);
 
     l.scale = scale;
-    l.margin = overlayScaleBy(D_MARGIN, scale);
+    l.margin =
+        maxInt(overlayScaleBy(D_MARGIN, scale), overlaySkinFrameInset(SKIN_FRAME_HUD, scale));
     l.panelX = overlayScaleBy(D_PANEL_X, scale);
     l.panelY = overlayScaleBy(D_PANEL_Y, scale);
     // A row is never shorter than the line box of the text inside it, and never
@@ -133,7 +137,7 @@ static void buildLayout(Layout &l, int scale) {
     l.maxX = l.minX + l.fieldW + overlayScaleBy(D_FIELD_GAP, scale);
 
     // ── preset bar ──
-    int arrowW = overlayScaleBy(D_ARROW_W, scale);
+    int arrowW = line + overlayScaleBy(6, scale); // square, as tall as the bar
     int gapS = overlayScaleBy(4, scale);
     int applyW = overlayPanelTextWidth(body, "Apply") + 4 * cellPad;
     int presetLabelW = overlayPanelTextWidth(body, "Preset:");
@@ -170,7 +174,7 @@ static void buildLayout(Layout &l, int scale) {
     l.presetNameR = l.presetNextL - gapS;
 
     // ── rows ──
-    l.titleY = overlayScaleBy(D_TITLE_Y, scale);
+    l.titleY = overlaySkinFrameInset(SKIN_FRAME_HUD, scale);
     l.presetY = l.titleY + titleLine + overlayScaleBy(6, scale);
     l.presetT = l.presetY - overlayScaleBy(2, scale);
     l.presetB = l.presetY + line + overlayScaleBy(4, scale);
@@ -194,7 +198,7 @@ static void buildLayout(Layout &l, int scale) {
 
     l.footer1Y = y + overlayScaleBy(10, scale);
     l.footer2Y = l.footer1Y + line + overlayScaleBy(2, scale);
-    l.panelH = l.footer2Y + line + overlayScaleBy(8, scale);
+    l.panelH = l.footer2Y + line + overlaySkinFrameInset(SKIN_FRAME_HUD, scale);
 }
 
 // Rebuilds the layout when the scale or the render target has changed. A panel
@@ -255,18 +259,16 @@ static void applyLayout() {
 }
 
 // ── panel bitmap ────────────────────────────────────────────────────────────────
-// Draws one editable value cell; the selected cell gets a bright fill + border.
+// Draws one editable value cell: a framed box, lit when selected.
 static void drawFieldCell(HDC dc, int x, int y, int value, bool selected) {
     int t = y - s_l.cellOffset;
     int b = t + s_l.cellH;
-    COLORREF ink = RGB(200, 200, 210);
+    COLORREF ink = THEME_TEXT;
+
+    overlaySkinBox(dc, x, t, x + s_l.fieldW, b, selected);
 
     if (selected) {
-        overlayPanelFill(dc, x, t, x + s_l.fieldW, b, RGB(64, 78, 116));
-        overlayPanelFrame(dc, x, t, x + s_l.fieldW, b, RGB(255, 205, 70));
-        ink = RGB(255, 255, 255);
-    } else {
-        overlayPanelFrame(dc, x, t, x + s_l.fieldW, b, RGB(58, 58, 74));
+        ink = THEME_HIGHLIGHT;
     }
 
     char text[16];
@@ -284,41 +286,31 @@ static void drawPresetBar(HDC dc) {
         s_presetSel = 0;
     }
 
-    overlayPanelText(dc, s_l.margin, s_l.presetY, "Preset:", RGB(180, 180, 195));
+    overlayPanelText(dc, s_l.margin, s_l.presetY, "Preset:", THEME_DIM);
 
-    overlayPanelFrame(dc, s_l.presetPrevL, t, s_l.presetPrevR, b, RGB(90, 90, 110));
-    overlayPanelTextCentered(
-        dc, s_l.presetPrevL, s_l.presetPrevR, s_l.presetY, "<", RGB(220, 220, 230)
-    );
-    overlayPanelFrame(dc, s_l.presetNextL, t, s_l.presetNextR, b, RGB(90, 90, 110));
-    overlayPanelTextCentered(
-        dc, s_l.presetNextL, s_l.presetNextR, s_l.presetY, ">", RGB(220, 220, 230)
-    );
-
-    overlayPanelFrame(dc, s_l.presetNameL, t, s_l.presetNameR, b, RGB(58, 58, 74));
+    overlaySkinArrow(dc, s_l.presetPrevL, t, s_l.presetPrevR, b, false);
+    overlaySkinArrow(dc, s_l.presetNextL, t, s_l.presetNextR, b, true);
+    overlaySkinBox(dc, s_l.presetNameL, t, s_l.presetNameR, b, false);
 
     const char *name = PRESET_NONE;
-    COLORREF nameInk = RGB(120, 120, 130);
+    COLORREF nameInk = THEME_MUTED;
 
     if (count > 0) {
         name = autoMarketPresetName(s_presetSel);
-        nameInk = RGB(255, 235, 150);
+        nameInk = THEME_HIGHLIGHT;
     }
 
     overlayPanelTextCentered(dc, s_l.presetNameL, s_l.presetNameR, s_l.presetY, name, nameInk);
 
-    COLORREF applyFill = RGB(40, 40, 50);
-    COLORREF applyEdge = RGB(70, 70, 84);
-    COLORREF applyInk = RGB(110, 110, 120);
+    OverlaySkinButton applyState = SKIN_BUTTON_DISABLED;
+    COLORREF applyInk = THEME_MUTED;
 
     if (count > 0) {
-        applyFill = RGB(48, 70, 48);
-        applyEdge = RGB(120, 200, 120);
-        applyInk = RGB(220, 255, 220);
+        applyState = SKIN_BUTTON_NORMAL;
+        applyInk = THEME_TEXT;
     }
 
-    overlayPanelFill(dc, s_l.presetApplyL, t, s_l.presetApplyR, b, applyFill);
-    overlayPanelFrame(dc, s_l.presetApplyL, t, s_l.presetApplyR, b, applyEdge);
+    overlaySkinButton(dc, s_l.presetApplyL, t, s_l.presetApplyR, b, applyState);
     overlayPanelTextCentered(
         dc, s_l.presetApplyL, s_l.presetApplyR, s_l.presetY, "Apply", applyInk
     );
@@ -328,23 +320,22 @@ static void drawPresetBar(HDC dc) {
 // bitmap and the panel bounds can never disagree. A render target that changes
 // while the panel is open keeps the old scale until it is closed and reopened.
 static void paintPanel(HDC dc) {
-    overlayPanelFill(dc, 0, 0, s_l.panelW, s_l.panelH, RGB(26, 26, 34));
-    overlayPanelFrame(dc, 0, 0, s_l.panelW, s_l.panelH, RGB(90, 90, 110));
+    overlaySkinPanel(dc, s_l.panelW, s_l.panelH, SKIN_FRAME_HUD, s_l.scale);
 
     HFONT font = overlayPanelFont(BODY_POINTS, false, s_l.scale);
     HFONT fontBold = overlayPanelFont(BODY_POINTS, true, s_l.scale);
 
     SelectObject(dc, overlayPanelFont(TITLE_POINTS, true, s_l.scale));
-    overlayPanelText(dc, s_l.margin, s_l.titleY, "Auto-Market", RGB(255, 255, 255));
+    overlayPanelText(dc, s_l.margin, s_l.titleY, "Auto-Market", THEME_TITLE);
 
     SelectObject(dc, font);
     drawPresetBar(dc);
 
     int hdrPad = overlayScaleBy(4, s_l.scale);
-    overlayPanelText(dc, s_l.minX + hdrPad, s_l.colHdrY, "Min", RGB(150, 150, 165));
-    overlayPanelText(dc, s_l.maxX + hdrPad, s_l.colHdrY, "Max", RGB(150, 150, 165));
+    overlayPanelText(dc, s_l.minX + hdrPad, s_l.colHdrY, "Min", THEME_HEAD);
+    overlayPanelText(dc, s_l.maxX + hdrPad, s_l.colHdrY, "Max", THEME_HEAD);
 
-    int inset = overlayScaleBy(4, s_l.scale);
+    int inset = overlaySkinFrameInset(SKIN_FRAME_HUD, s_l.scale) / 2;
     int count = autoMarketGoodCount();
     const char *lastCat = nullptr;
 
@@ -353,31 +344,31 @@ static void paintPanel(HDC dc) {
         int id = autoMarketGoodId(i);
         const char *cat = autoMarketGoodCategory(i);
 
-        // Category header above the first good of each category.
+        // Category heading strip above the first good of each category.
         if (!lastCat || strcmp(cat, lastCat) != 0) {
             int cy = y - s_l.catH;
-            overlayPanelFill(
+            overlaySkinHeaderBar(
                 dc, inset, cy + overlayScaleBy(2, s_l.scale), s_l.panelW - inset,
-                cy + s_l.catH - overlayScaleBy(1, s_l.scale), RGB(40, 44, 58)
+                cy + s_l.catH - overlayScaleBy(1, s_l.scale)
             );
             SelectObject(dc, fontBold);
-            overlayPanelText(dc, s_l.margin, cy + s_l.catTextY, cat, RGB(150, 200, 255));
+            overlayPanelText(dc, s_l.margin, cy + s_l.catTextY, cat, THEME_HEAD);
             SelectObject(dc, font);
             lastCat = cat;
         }
 
         if (i == s_selRow) {
             int t = y - s_l.cellOffset;
-            overlayPanelFill(dc, inset, t, s_l.panelW - inset, t + s_l.cellH, RGB(44, 50, 68));
+            overlaySkinHighlight(dc, inset, t, s_l.panelW - inset, t + s_l.cellH);
         }
 
-        overlayPanelText(dc, s_l.margin, y, autoMarketGoodName(i), RGB(225, 225, 230));
+        overlayPanelText(dc, s_l.margin, y, autoMarketGoodName(i), THEME_TEXT);
         drawFieldCell(dc, s_l.minX, y, autoMarketGetMin(id), i == s_selRow && s_selField == 0);
         drawFieldCell(dc, s_l.maxX, y, autoMarketGetMax(id), i == s_selRow && s_selField == 1);
     }
 
-    overlayPanelText(dc, s_l.margin, s_l.footer1Y, FOOTER1, RGB(140, 140, 150));
-    overlayPanelText(dc, s_l.margin, s_l.footer2Y, FOOTER2, RGB(140, 140, 150));
+    overlayPanelText(dc, s_l.margin, s_l.footer1Y, FOOTER1, THEME_DIM);
+    overlayPanelText(dc, s_l.margin, s_l.footer2Y, FOOTER2, THEME_DIM);
 }
 
 // ── editing ─────────────────────────────────────────────────────────────────────
@@ -637,6 +628,7 @@ bool installAutoMarketOverlay() {
     // Real bounds are set by applyLayout on the first show, once there is a
     // backbuffer to size against.
     overlayPanelInit(s_panel, 0, 0, 1, 1);
+    overlayPanelSetAlpha(s_panel, PANEL_ALPHA);
     registerD3DRender(&overlayRender);
     s_installed = true;
     return true;

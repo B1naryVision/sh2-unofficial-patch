@@ -1,6 +1,8 @@
 #include "overlay.h"
 #include "../../core/d3dHook.h"
 #include "../../core/overlayPanel.h"
+#include "../../core/overlaySkin.h"
+#include "../../core/overlayTheme.h"
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -30,30 +32,30 @@ static const wchar_t *COLOR_NAMES[] = {L"?",    L"Red",    L"Orange", L"Green", 
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
 
-static const COLORREF CLR_BACKGROUND = RGB(45, 45, 55);
-static const COLORREF CLR_BORDER = RGB(100, 100, 120);
-// Player name/title/stat text is rendered in a fixed colour rather than the
-// player's in-game colour — several in-game colours (e.g. Red, Dark Red) are
-// hard to read against the overlay background.
-static const COLORREF CLR_PLAYER_TEXT = RGB(255, 255, 255);
-static const COLORREF CLR_TITLE = RGB(255, 255, 255);
-static const COLORREF CLR_LABEL = RGB(220, 220, 220);
-static const COLORREF CLR_GOLD_HEAD = RGB(255, 215, 100);
-static const COLORREF CLR_GOLD_ROW = RGB(230, 230, 200);
-static const COLORREF CLR_HONOUR_HEAD = RGB(140, 210, 255);
-static const COLORREF CLR_HONOUR_ROW = RGB(200, 230, 245);
-static const COLORREF CLR_UNITS_HEAD = RGB(160, 240, 140);
-static const COLORREF CLR_UNITS_ROW = RGB(210, 240, 200);
-static const COLORREF CLR_NOTE = RGB(160, 160, 160);
+// The roles this table uses, from the shared palette (overlayTheme.h). Player
+// name/title/stat text is rendered in a fixed colour rather than the player's
+// in-game colour — several in-game colours (e.g. Red, Dark Red) are hard to
+// read against the leather.
+static const COLORREF CLR_PLAYER_TEXT = THEME_TEXT;
+static const COLORREF CLR_TITLE = THEME_TITLE;
+static const COLORREF CLR_LABEL = THEME_TEXT;
+static const COLORREF CLR_GOLD_HEAD = THEME_GOLD_HEAD;
+static const COLORREF CLR_GOLD_ROW = THEME_GOLD_ROW;
+static const COLORREF CLR_HONOUR_HEAD = THEME_HONOUR_HEAD;
+static const COLORREF CLR_HONOUR_ROW = THEME_HONOUR_ROW;
+static const COLORREF CLR_UNITS_HEAD = THEME_UNITS_HEAD;
+static const COLORREF CLR_UNITS_ROW = THEME_UNITS_ROW;
+static const COLORREF CLR_NOTE = THEME_DIM;
 
-static const BYTE OVERLAY_ALPHA = 230;
+// Slightly see-through: the panel is drawn over the battlefield.
+static const BYTE OVERLAY_ALPHA = 232;
 static const int FONT_POINTS = 10;
+static const int TITLE_POINTS = 12;
 
 // Design-space constants: what the panel measures at 1080p. Everything is
 // scaled through S() so the boxes and the text grow together — see
 // docs/features/ui-scale.md. Column widths are measured from the text on top of
 // that, as they always were.
-static const int D_MARGIN = 10;
 static const int D_CELL_PAD = 12;
 static const int D_MIN_COL_WIDTH = 84;
 static const int D_LABEL_PAD = 16;
@@ -64,6 +66,9 @@ static const int D_MIN_PANEL_W = 500;
 static int s_scale = 100;
 
 static int S(int designPx) { return overlayScaleBy(designPx, s_scale); }
+
+// Content stays inside the gilt frame.
+static int margin() { return overlaySkinFrameInset(SKIN_FRAME_HUD, s_scale); }
 // Max displayed name length — clan-tagged names like "4H|TheSettler" must fit.
 static const int NAME_DISPLAY_CHARS = 16;
 
@@ -167,8 +172,8 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
 
     Row title;
     title.kind = RowKind::Title;
-    title.label = std::wstring(L"=== End of Game Statistics — ") +
-                  (snap.won ? L"VICTORY" : L"DEFEAT") + L" ===";
+    title.label =
+        std::wstring(L"End of Game Statistics \u2014 ") + (snap.won ? L"Victory" : L"Defeat");
     title.labelColor = CLR_TITLE;
     rows.push_back(title);
 
@@ -184,7 +189,7 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
     Row titles;
     titles.kind = RowKind::Values;
     titles.label = L"Title";
-    titles.labelColor = RGB(210, 210, 210);
+    titles.labelColor = CLR_LABEL;
 
     for (int p = 0; p < snap.count; ++p) {
         int idx = snap.players[p].titleIdx;
@@ -216,7 +221,7 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
     rows.push_back(makeGap());
 
     static const wchar_t *INC_LABELS[] = {L"  Trade Income", L"  Tax: Castle", L"  Tax: Estates"};
-    rows.push_back(makeSection(L"— Gold by source —", CLR_GOLD_HEAD));
+    rows.push_back(makeSection(L"Gold by source", CLR_GOLD_HEAD));
 
     for (int src = 0; src < 3; ++src) {
         rows.push_back(makeValueRow(snap, INC_LABELS[src], CLR_GOLD_ROW, [src](const PlayerRow &p) {
@@ -229,7 +234,7 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
     static const wchar_t *HON_LABELS[] = {L"  Feasting", L"  Dancing", L"  Monastery",
                                           L"  Jousting", L"  Church",  L"  Granary",
                                           L"  Statues",  L"  Crime"};
-    rows.push_back(makeSection(L"— Honour by source —", CLR_HONOUR_HEAD));
+    rows.push_back(makeSection(L"Honour by source", CLR_HONOUR_HEAD));
 
     for (int src = 0; src < 8; ++src) {
         rows.push_back(
@@ -240,7 +245,7 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
     }
 
     rows.push_back(makeGap());
-    rows.push_back(makeSection(L"— Units recruited —", CLR_UNITS_HEAD));
+    rows.push_back(makeSection(L"Units recruited", CLR_UNITS_HEAD));
 
     bool anyUnits = false;
 
@@ -298,13 +303,13 @@ static int layoutRows(HDC hdc) {
     for (Row &row : s_rows) {
         switch (row.kind) {
         case RowKind::Title:
-            row.height = line + S(8);
+            row.height = line + S(16); // the plate, and the larger title face
             break;
         case RowKind::ColumnHeader:
-            row.height = line + S(5);
+            row.height = line + S(8); // a heading strip
             break;
         case RowKind::Section:
-            row.height = line + S(4);
+            row.height = line + S(6);
             break;
         case RowKind::Values:
         case RowKind::Note:
@@ -357,46 +362,81 @@ static int measureLayout(int scale) {
 
 // ── Painting ──────────────────────────────────────────────────────────────────
 
-static void paintOverlay(HDC hdc) {
-    overlayPanelFill(hdc, 0, 0, s_panel.w, s_panel.h, CLR_BACKGROUND);
-    overlayPanelFrame(hdc, 0, 0, s_panel.w, s_panel.h, CLR_BORDER);
+// Draws one row's label and cells at `y`. Heading rows sit on the load/save
+// list's column strip; the title sits on the menu header plate.
+static void paintRow(HDC hdc, const Row &row, int y) {
+    int m = margin();
+    int right = s_panel.w - m;
+    int textY = y;
 
+    if (row.kind == RowKind::Title) {
+        HFONT body = (HFONT)SelectObject(hdc, overlayPanelFont(TITLE_POINTS, true, s_scale));
+        RECT rc = {m, y, right, y + row.height - S(4)};
+
+        overlaySkinTitlePlate(hdc, rc.left, rc.top, rc.right, rc.bottom, s_scale);
+        overlayPanelDrawTextW(
+            hdc, row.label.c_str(), (int)row.label.size(), rc,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX, row.labelColor
+        );
+        SelectObject(hdc, body);
+        return;
+    }
+
+    if (row.kind == RowKind::ColumnHeader || row.kind == RowKind::Section) {
+        overlaySkinHeaderBar(hdc, m, y, right, y + row.height - S(2));
+        textY = y + S(3);
+    }
+
+    if (!row.label.empty()) {
+        int labelX = m;
+
+        if (row.kind == RowKind::Section) {
+            labelX = m + S(6);
+        }
+
+        overlayPanelTextW(
+            hdc, labelX, textY, row.label.c_str(), (int)row.label.size(), row.labelColor
+        );
+    }
+
+    COLORREF cellColor = row.cellColor;
+
+    if (row.kind == RowKind::ColumnHeader) {
+        cellColor = THEME_HEAD;
+    }
+
+    for (int p = 0; p < s_playerCount; ++p) {
+        if (row.cells[p].empty()) {
+            continue;
+        }
+
+        RECT cell;
+        cell.left = m + s_labelColW + p * s_valueColW;
+        cell.right = cell.left + s_valueColW - S(D_CELL_PAD);
+        cell.top = textY;
+        cell.bottom = y + row.height;
+
+        UINT align = DT_LEFT;
+
+        if (row.rightAlignCells) {
+            align = DT_RIGHT;
+        }
+
+        overlayPanelDrawTextW(
+            hdc, row.cells[p].c_str(), (int)row.cells[p].size(), cell,
+            align | DT_TOP | DT_SINGLELINE | DT_NOPREFIX, cellColor
+        );
+    }
+}
+
+static void paintOverlay(HDC hdc) {
+    overlaySkinPanel(hdc, s_panel.w, s_panel.h, SKIN_FRAME_HUD, s_scale);
     SelectObject(hdc, overlayPanelFont(FONT_POINTS, false, s_scale));
 
-    int margin = S(D_MARGIN);
-    int y = margin;
+    int y = margin();
 
     for (const Row &row : s_rows) {
-        if (!row.label.empty()) {
-            SetTextColor(hdc, row.labelColor);
-            TextOutW(hdc, margin, y, row.label.c_str(), (int)row.label.size());
-        }
-
-        SetTextColor(hdc, row.cellColor);
-
-        for (int p = 0; p < s_playerCount; ++p) {
-            if (row.cells[p].empty()) {
-                continue;
-            }
-
-            RECT cell;
-            cell.left = margin + s_labelColW + p * s_valueColW;
-            cell.right = cell.left + s_valueColW - S(D_CELL_PAD);
-            cell.top = y;
-            cell.bottom = y + row.height;
-
-            UINT align = DT_LEFT;
-
-            if (row.rightAlignCells) {
-                align = DT_RIGHT;
-            }
-
-            DrawTextW(
-                hdc, row.cells[p].c_str(), (int)row.cells[p].size(), &cell,
-                align | DT_TOP | DT_SINGLELINE | DT_NOPREFIX
-            );
-        }
-
+        paintRow(hdc, row, y);
         y += row.height;
     }
 }
@@ -460,13 +500,13 @@ void showStatsOverlay(const EndgameSnapshot &snap) {
     // sees a handful of sizes rather than a sweep.
     for (int pass = 0;; ++pass) {
         int contentH = measureLayout(scale);
-        int margin = S(D_MARGIN);
-        panelW = margin + s_labelColW + s_playerCount * s_valueColW + margin;
+        int m = margin();
+        panelW = m + s_labelColW + s_playerCount * s_valueColW + m;
 
         // Never wider than the screen: shrink the value columns first, since
         // they are padded, before giving up any text size.
         if (panelW > renderW && s_playerCount > 0) {
-            int maxColW = (renderW - 2 * margin - s_labelColW) / s_playerCount;
+            int maxColW = (renderW - 2 * m - s_labelColW) / s_playerCount;
 
             if (maxColW < S(60)) {
                 maxColW = S(60);
@@ -474,7 +514,7 @@ void showStatsOverlay(const EndgameSnapshot &snap) {
 
             if (maxColW < s_valueColW) {
                 s_valueColW = maxColW;
-                panelW = margin + s_labelColW + s_playerCount * s_valueColW + margin;
+                panelW = m + s_labelColW + s_playerCount * s_valueColW + m;
             }
         }
 
@@ -482,7 +522,7 @@ void showStatsOverlay(const EndgameSnapshot &snap) {
             panelW = S(D_MIN_PANEL_W);
         }
 
-        panelH = contentH + 2 * margin;
+        panelH = contentH + 2 * m;
 
         if ((panelW <= renderW && panelH <= renderH) || pass >= 2) {
             break;

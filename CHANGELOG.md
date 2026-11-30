@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### [Feature] - The Patch's Panels Now Look Like the Game's Own Menus
+
+- **What the issue was:** The patch's panels (settings, lobby, auto-market, end-of-game statistics and the replay viewer) were plain grey boxes that looked out of place in Stronghold 2.
+- **What we changed:** They now use the game's own leather backgrounds, gold frames, buttons, switches and lettering, taken from your own copy of the game. The settings and lobby panels wear the ornate frame from the game's settings screen, and the panels shown over the battlefield get a lighter gold edge so they hide less of the map. Nothing about how they work has changed.
+
 ### [Fix] - Disease Near the Top of the Map No Longer Crashes the Game
 
 - **What the issue was:** When disease spread near the top edge of the map, a sick unit staggering away could pick a spot off the map, and the game could close to the desktop. Whether it crashed depended on the computer, and in multiplayer the players' games could disagree about where the unit went.
