@@ -16,6 +16,7 @@
 #include "noMarket.h"
 #include "rangedWalkGuard.h"
 #include "rankCap.h"
+#include "towerRiders.h"
 #include "unitCapRaise.h"
 #include <cstdio>
 #include <cstring>
@@ -58,6 +59,7 @@ struct Rule {
     const char *iniKey; // options only: where the host's choice is remembered
     bool (*install)();
     void (*setEnabled)(bool);
+    bool solo; // an option that single player runs from the player's own choice
 };
 
 // Table order is display order: the lobby panel lists the rules as they appear
@@ -66,28 +68,32 @@ struct Rule {
 // carries its own bit and ini key, so reordering changes nothing on the wire.
 static const Rule RULES[] = {
     {RULE_DISBAND_FIX, "Disband peasant fix", true, nullptr, installDisbandRefundGuard,
-     disbandRefundGuardSetEnabled},
+     disbandRefundGuardSetEnabled, false},
     {RULE_CRIME_EXCLUSION_FIX, "Stuck-worker crime fix", true, nullptr, installCrimeExclusion,
-     crimeExclusionSetEnabled},
+     crimeExclusionSetEnabled, false},
     {RULE_RANGED_WALK_FIX, "Ranged move-order fix", true, nullptr, installRangedWalkGuard,
-     rangedWalkGuardSetEnabled},
+     rangedWalkGuardSetEnabled, false},
     {RULE_MOAT_TILE_FIX, "Outlaw moat crash fix", true, nullptr, installMoatTileGuard,
-     moatTileGuardSetEnabled},
+     moatTileGuardSetEnabled, false},
     {RULE_BALLISTA_AUTOFIRE, "Ballista auto-fire", false, "BallistaAutoFire",
-     installBallistaAutoFire, ballistaAutoFireSetEnabled},
-    {RULE_NO_MARKET, "No market", false, "NoMarket", installNoMarket, noMarketSetEnabled},
+     installBallistaAutoFire, ballistaAutoFireSetEnabled, false},
+    {RULE_NO_MARKET, "No market", false, "NoMarket", installNoMarket, noMarketSetEnabled, false},
     {RULE_UNIT_CAP_RAISE, "Unit cap 550", false, "UnitCap550", installUnitCapRaise,
-     unitCapRaiseSetEnabled},
+     unitCapRaiseSetEnabled, false},
     {RULE_DEAD_SHIELD_PASS, "Dead shields let shots through", false, "DeadShieldPassThrough",
-     installDeadShieldPassThrough, deadShieldPassThroughSetEnabled},
-    {RULE_RANK_CAP, "Max rank", false, RANK_CAP_INI_KEY, installRankCap, rankCapSetEnabled},
-    {RULE_DECOM_RECOM, "Decom/Recom", false, "DecomRecom", installDecomRecom, decomRecomSetEnabled},
+     installDeadShieldPassThrough, deadShieldPassThroughSetEnabled, false},
+    {RULE_RANK_CAP, "Max rank", false, RANK_CAP_INI_KEY, installRankCap, rankCapSetEnabled, false},
+    {RULE_DECOM_RECOM, "Decom/Recom", false, "DecomRecom", installDecomRecom, decomRecomSetEnabled,
+     false},
+    {RULE_TOWER_RIDERS, "Troops ride siege towers", false, "TowerRiders", installTowerRiders,
+     towerRidersSetEnabled, true},
 };
 
 static const int RULE_COUNT = (int)(sizeof(RULES) / sizeof(RULES[0]));
 
 static uint32_t s_supported = 0; // rules whose sites verified on this machine
 static uint32_t s_fixes = 0; // the fix rules among them
+static uint32_t s_soloOptions = 0; // the options single player runs from the player's choice
 static uint32_t s_chosen = 0; // the host's options, from the ini and the lobby panel
 static uint32_t s_proposed = 0; // what the lobby shows for the next match
 static uint32_t s_active = 0; // switched on in the current match
@@ -462,13 +468,13 @@ static void matchRulesTick() {
     s_wasInGame = inGame;
 
     // A match with nobody to stay in step with: a bug fix needs no agreement, so
-    // every fix is simply on. Everywhere else outside a Steam lobby (the menus),
-    // vanilla.
+    // every fix is simply on, and so is any option the player chose that is marked
+    // for single player. Everywhere else outside a Steam lobby (the menus), vanilla.
     if (s_solo || (!s_inSteamLobby && !inGame)) {
         uint32_t solo = 0;
 
         if (s_solo) {
-            solo = s_fixes;
+            solo = s_fixes | (s_chosen & s_soloOptions);
         }
 
         if (s_active != solo) {
@@ -530,10 +536,11 @@ int matchRulesView(MatchRuleView *out, int max) {
     bool solo = matchRulesSinglePlayer();
     int n = 0;
 
-    // Single player has only this build to agree with, and runs every fix.
+    // Single player has only this build to agree with, and runs every fix plus
+    // the single-player options the player chose.
     if (solo) {
         common = s_supported;
-        proposed = s_fixes;
+        proposed = s_fixes | (s_chosen & s_soloOptions);
     }
 
     for (int i = 0; i < RULE_COUNT && n < max; ++i) {
@@ -541,7 +548,7 @@ int matchRulesView(MatchRuleView *out, int max) {
         out[n].fix = RULES[i].fix;
         out[n].everyoneSupports = (common & RULES[i].bit) != 0;
         out[n].proposed = (proposed & RULES[i].bit) != 0;
-        out[n].multiplayerOnly = solo && !RULES[i].fix;
+        out[n].multiplayerOnly = solo && !RULES[i].fix && !RULES[i].solo;
         out[n].value = nullptr;
         out[n].widestValue = nullptr;
 
@@ -613,14 +620,19 @@ static uint32_t loadRankCap() {
 // The host clicked a rule in the lobby panel. Persisted at once, so the host's
 // lobby starts with the same rules next time.
 bool matchRuleToggle(int index, bool back) {
-    if (index < 0 || index >= RULE_COUNT || !lobbyIsLocalOwner()) {
+    if (index < 0 || index >= RULE_COUNT) {
         return false;
     }
 
     const Rule &rule = RULES[index];
+    const bool soloChoice = rule.solo && matchRulesSinglePlayer() && (s_supported & rule.bit);
+
+    if (!soloChoice && !lobbyIsLocalOwner()) {
+        return false;
+    }
 
     // A fix is not the host's to switch off.
-    if (rule.fix || !(handshakeCommonRules() & rule.bit)) {
+    if (rule.fix || (!soloChoice && !(handshakeCommonRules() & rule.bit))) {
         return false;
     }
 
@@ -723,6 +735,10 @@ void installMatchRules() {
         }
 
         s_supported |= rule.bit;
+
+        if (rule.solo) {
+            s_soloOptions |= rule.bit;
+        }
 
         if (rule.fix) {
             s_fixes |= rule.bit;

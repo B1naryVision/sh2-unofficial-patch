@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### [Feature] - Troops Can Ride Siege Towers, as a Match Rule
+
+- **What the issue was:** Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.
+- **What we changed:** With "Troops ride siege towers" switched on, select foot soldiers and right-click one of your own siege towers (the cursor turns into a ladder over a tower they can board): they walk over and take their places on top, up to 25 per tower, then move with it and fight from there. They stay on when you move the tower or dock it against a wall, and the Dismount key (D) sets them down behind it: all of them with the tower selected, or just the riders you select. If the tower is destroyed they fall off. In multiplayer the host switches it on in the lobby panel and it only takes effect when every player has the patch; in single player your own choice in the settings file decides it.
+
 ### [Feature] - Disbanded Troops Can Walk Home Again, as a Match Rule
 
 - **What the issue was:** Since Firefly's patch 1.4.1, a disbanded troop's peasant appears safely at one of your hovels, and there was no way to play with the older rule where it turns into a peasant on the spot and has to walk back to the castle.

@@ -17,6 +17,7 @@
 #include "shiftRecruit.h"
 #include "siegeCampHotkey.h"
 #include "stopTroopsHotkey.h"
+#include "towerRiders.h"
 #include "zoomLimit.h"
 #include "zoomSpeed.h"
 #include <cstdio>
@@ -131,6 +132,13 @@ static HotkeyRow s_keyRows[] = {
      attackToggleBinding,
      attackToggleSetBinding,
      attackToggleInstalled,
+     true,
+     {}},
+    {"Dismount siege tower",
+     "DismountTower",
+     towerRidersDismountBinding,
+     towerRidersSetDismountBinding,
+     towerRidersDismountInstalled,
      true,
      {}},
     {"Auto-market panel",

@@ -49,6 +49,13 @@ group there; the bits are independent of the order.
   look solo. Both checks failing in the wrong direction only leaves a fix off, which is safe.
   A replay that ends with `GameScreen` still up (a pause-menu load) clears the held decision,
   so the next frame decides again.
+- **Options are off in single player**, except one marked `solo` in the `RULES` table. A solo
+  option follows the player's own `[matchrules]` choice there (`s_fixes | (s_chosen &
+  s_soloOptions)`), the lobby panel shows it as switchable on the Kingmaker setup screen,
+  and `matchRuleToggle` accepts the click without a Steam lobby. In multiplayer it is an
+  ordinary host option. Only "Troops ride siege towers" is solo
+  ([tower-riders.md](tower-riders.md)): the user chose it for single player on 2026-11-30,
+  while the other options stay multiplayer-only by design.
 
   **Dead end, shipped until 2026-11-14:** the first version tested `byte [S2Game+0x40089]`
   (VA `0x11b8259`), the byte that makes `S2Game::post` execute a command at once instead of

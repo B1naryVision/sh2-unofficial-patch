@@ -196,6 +196,13 @@ const PATCHES = [
     how:"As host, click Decom/Recom in the lobby panel to switch it on. It only takes effect when every player has the patch."
   },
   {
+    id:"tower-riders", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"Troops ride siege towers",
+    was:"Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.",
+    now:"Foot soldiers can board your own siege towers, up to 25 per tower. They ride on top, move with the tower and fight from there, stay on when it docks against a wall, and come down behind it when you tell them to. If the tower is destroyed, they fall off.",
+    how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press D with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -340,7 +347,8 @@ const PATCHES = [
 const HISTORY = [
   { v:"next", date:"", items:[
     "The host can cap the highest rank anyone may reach in a match",
-    "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1"
+    "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
+    "Troops can ride siege towers into battle and fight from the top"
   ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"

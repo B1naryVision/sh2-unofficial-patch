@@ -214,6 +214,7 @@ per-rule replay code:
 | `0x80` | `RULE_MOAT_TILE_FIX` | fix | [outlaw-moat-crash.md](../bugs/outlaw-moat-crash.md) |
 | `0x100` | `RULE_RANK_CAP` | option, with the cap in `reserved[4]` (flag `0x400`) | [rank-cap.md](rank-cap.md) |
 | `0x200` | `RULE_DECOM_RECOM` | option | [decom-recom.md](decom-recom.md) |
+| `0x400` | `RULE_TOWER_RIDERS` | option | [tower-riders.md](tower-riders.md) |
 
 This holds because each rule is a pure function of its bit and of state the
 save carries: none reads lobby data, the ini, the wall clock or the network

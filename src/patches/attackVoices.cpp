@@ -36,6 +36,7 @@ static const uintptr_t KNIGHT_VOICE_RVA = 0x1042f0;
 
 static const uintptr_t ACTOR_CLASS = 0x174;
 static const uintptr_t ACTOR_MAX_HEALTH = 0x48;
+static const uintptr_t ACTOR_OWNER = 0x58;
 static const uintptr_t CLASS_MOVE_VOICE = 0x124;
 
 static const int STREAM_SPEECH = 1;
@@ -172,7 +173,7 @@ static bool targetIsStronger(const uint8_t *target, const uint8_t *speaker) {
     return targetHealth > speakerHealth;
 }
 
-static void playAttackVoice(void *handler, const uint8_t *targetActor) {
+static void playAttackVoice(void *handler, int slot, const uint8_t *targetActor) {
     ActorRef speaker = {nullptr, 0};
 
     // A replay refuses the click's command, so the unit should not answer it.
@@ -204,6 +205,13 @@ static void playAttackVoice(void *handler, const uint8_t *targetActor) {
         line = set->stronger;
     }
 
+    // An "attack" on the player's own unit is the tower riders' boarding order
+    // (patches/towerRiders.cpp): the stock interface never sends one. It gets
+    // the move line.
+    if (targetActor && *(const int32_t *)(targetActor + ACTOR_OWNER) == slot) {
+        line = set->move;
+    }
+
     // The arguments the stock move voice passes.
     playStream(STREAM_SPEECH, line, 1, false);
 }
@@ -211,14 +219,14 @@ static void playAttackVoice(void *handler, const uint8_t *targetActor) {
 static void __attribute__((thiscall))
 attackActorPost(void *handler, int slot, void *target, uint32_t targetHandle) {
     s_postActor(handler, slot, target, targetHandle);
-    playAttackVoice(handler, (const uint8_t *)target);
+    playAttackVoice(handler, slot, (const uint8_t *)target);
 }
 
 // A building cannot fight back, so it always gets the "weaker" line.
 static void __attribute__((thiscall))
 attackBuildingPost(void *handler, int slot, void *target, uint32_t targetHandle) {
     s_postBuilding(handler, slot, target, targetHandle);
-    playAttackVoice(handler, nullptr);
+    playAttackVoice(handler, slot, nullptr);
 }
 
 // mov ecx, <S2ActorHandler> / call <poster>. The handler's address is

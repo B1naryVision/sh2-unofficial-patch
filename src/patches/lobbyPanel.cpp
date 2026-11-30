@@ -381,8 +381,15 @@ static void paintPanel(HDC dc) {
         overlayPanelText(dc, s_layout.ruleStateX, y, ruleStateText(rule), stateColor);
 
         // Only the host can switch a rule, and only one everyone can run, so
-        // only those get a button shape.
-        if (s_content.localIsHost && rule.everyoneSupports && !rule.fix) {
+        // only those get a button shape. In single player, the options marked
+        // for it are the player's own to switch.
+        bool switchable = s_content.localIsHost && rule.everyoneSupports && !rule.fix;
+
+        if (s_content.status == STATUS_SINGLE_PLAYER && !rule.fix && !rule.multiplayerOnly) {
+            switchable = true;
+        }
+
+        if (switchable) {
             overlayPanelFrame(
                 dc, s_layout.ruleStateX - s_layout.buttonPad, y - 1,
                 s_layout.ruleStateX + s_layout.ruleStateW + s_layout.buttonPad,
