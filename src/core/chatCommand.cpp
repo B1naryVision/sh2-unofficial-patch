@@ -177,6 +177,17 @@ bool chatPost(const wchar_t *text, int length) {
     return true;
 }
 
+bool chatDraftPending() {
+    uint32_t length = 0;
+
+    if (!findPanel()) {
+        return false;
+    }
+
+    return readWString((const GameWString *)((uintptr_t)s_panel + PANEL_TEXT_OFF), &length) !=
+           nullptr;
+}
+
 extern "C" int chatCommandSubmit(void *panel) {
     const wchar_t *chars = nullptr;
     uint32_t length = 0;

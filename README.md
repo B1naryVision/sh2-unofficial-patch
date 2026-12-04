@@ -88,6 +88,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Crash when diseased units near the top of the map stagger off it, on automatically when every player has it](docs/bugs/disease-wander-crash.md) | `base+0xeaf0a` | Unreleased |
 | [Troops ride siege towers match rule: right-click your tower to board, `D` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Unreleased |
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Unreleased |
+| [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Unreleased |
 
 ---
 
@@ -99,7 +100,6 @@ Potential match rules, features and reported bugs:
 
 | Type | Description | Notes |
 | --- | --- | --- |
-| Feature (host) | **Peace time**: the host sets a timer in minutes in the lobby, every player sees it count down in game, and when it runs out the host's game posts `PT Over` in chat | Not a simulation change: a display plus a chat line, so no rule bit. The minutes must reach every patched client (the rules line can carry them), and the countdown should run on game time, not the wall clock, so pauses and speed changes keep every timer in step. An unpatched player still sees the chat line |
 | Bug (visual) | **Troops on walls and towers turn to a fixed direction when they stop**: instead of keeping the direction they walked in, so they can end up facing away from the battlements. Ground troops are not affected. Reported by a player | Looks engine-side, in how a unit settles on a wall or tower tile. Facing may be simulation state (line of sight, targeting), so list its readers first: if the simulation reads it, the fix must be a match fix |
 
 Deprioritised, on hold and excluded from the build until the items above are done:

@@ -15,6 +15,7 @@
 #include "handshake.h"
 #include "moatTileGuard.h"
 #include "noMarket.h"
+#include "peaceTime.h"
 #include "rangedWalkGuard.h"
 #include "rankCap.h"
 #include "towerRiders.h"
@@ -52,6 +53,8 @@ static const uint32_t POST_DELAY_MS = 2000; // after the match screen appears
 // the tag is for players without the patch.
 static const wchar_t *TAG_PREFIX = L"[sh2up:";
 static const int LINE_CAP = 200;
+
+static const char *PEACE_TIME_LABEL = "Peace time";
 
 struct Rule {
     uint32_t bit;
@@ -566,6 +569,19 @@ int matchRulesView(MatchRuleView *out, int max) {
         ++n;
     }
 
+    // Peace time is not a rule: no bit, nothing to agree on, only the host needs
+    // the patch. It shares the panel so the host sets everything in one place.
+    if (!solo && n < max && peaceTimeInstalled()) {
+        out[n].label = PEACE_TIME_LABEL;
+        out[n].fix = false;
+        out[n].everyoneSupports = true;
+        out[n].value = peaceTimeLobbyValue();
+        out[n].proposed = out[n].value != nullptr;
+        out[n].multiplayerOnly = false;
+        out[n].widestValue = peaceTimeWidestValue();
+        ++n;
+    }
+
     return n;
 }
 
@@ -623,6 +639,17 @@ static uint32_t loadRankCap() {
 // The host clicked a rule in the lobby panel. Persisted at once, so the host's
 // lobby starts with the same rules next time.
 bool matchRuleToggle(int index, bool back) {
+    // The row after the rules, as matchRulesView lists it.
+    if (index == RULE_COUNT && peaceTimeInstalled()) {
+        if (matchRulesSinglePlayer() || !lobbyIsLocalOwner()) {
+            return false;
+        }
+
+        peaceTimeStep(back);
+
+        return true;
+    }
+
     if (index < 0 || index >= RULE_COUNT) {
         return false;
     }

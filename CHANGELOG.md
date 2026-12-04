@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### [Feature] - Peace Time Countdown
+
+- **What the issue was:** Players who agreed on a few minutes of peace at the start of a match had to keep time themselves, and nobody could be sure when it was over.
+- **What we changed:** The host can set a peace time in the lobby panel, from 5 to 60 minutes. When the match starts the host's game announces it in chat, every player with the patch sees a countdown at the top of the screen, and when it runs out the host's game posts "PT Over". It counts real minutes, so a slow or laggy match does not stretch it, and pausing does not stop it. Only the host needs the patch; it does not stop anyone attacking.
+
 ### [Feature] - The Patch's Panels Now Look Like the Game's Own Menus
 
 - **What the issue was:** The patch's panels (settings, lobby, auto-market, end-of-game statistics and the replay viewer) were plain grey boxes that looked out of place in Stronghold 2.

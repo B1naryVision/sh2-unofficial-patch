@@ -26,6 +26,7 @@
 #include "mpAiEnable.h"
 #include "mpConnectCompleteCrash.h"
 #include "panSpeed.h"
+#include "peaceTime.h"
 #include "pingCommand.h"
 #include "settingsOverlay.h"
 #include "shiftRecruit.h"
@@ -45,6 +46,7 @@ void applyUnofficialPatches() {
     installLobbyInProgressFilter();
     installPingCommand();
     installMatchRules();
+    installPeaceTime();
     installHandshake();
     installLobbyPanel();
     installEndgameStats();

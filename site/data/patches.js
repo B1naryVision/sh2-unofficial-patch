@@ -209,6 +209,13 @@ const PATCHES = [
     how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press D with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
+    id:"peace-time", cat:"multiplayer", kind:"feature", version:"next", mp:"host", optIn:true,
+    title:"Peace time countdown",
+    was:"Players who agreed on a few minutes of peace at the start of a match had to keep time themselves, and nobody could be sure when it was over.",
+    now:"The host sets a peace time in the lobby. The host's game announces it in chat when the match starts, every player with the patch sees a countdown at the top of the screen, and when it runs out the host's game posts \"PT Over\". It counts real minutes, so a laggy match does not stretch it. It is only a timer: nothing stops anyone attacking.",
+    how:"As host, click Peace time in the lobby panel to step through 5 to 60 minutes; right-click steps back. Only the host needs the patch; players without it still see the chat messages."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -363,7 +370,8 @@ const HISTORY = [
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
     "Troops can ride siege towers into battle and fight from the top",
     "Fixed a crash when disease spreads near the top edge of the map",
-    "The patch's panels now look like the game's own menus"
+    "The patch's panels now look like the game's own menus",
+    "The host can set a peace time: everyone with the patch sees it count down, and the host's game posts \"PT Over\" when it ends"
   ]},
   { v:"0.9.1", date:"", items:[
     "Replays no longer drift away from the match when someone gives an order in its first moments"

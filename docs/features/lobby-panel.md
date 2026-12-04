@@ -45,6 +45,10 @@ panel is read-only, and `matchRuleToggle` refuses a click from anyone but the lo
 on a rule someone cannot run. The host's change shows at once and reaches the other players
 through lobby data within about a second.
 
+The last row, [Peace time](peace-time.md), is not a match rule: it has no rule bit and is
+never `unavailable`, since only the host needs the patch for it. It steps through its minutes
+like Max rank, and is not shown in single player.
+
 ### Single player (Kingmaker)
 
 The Kingmaker setup screen is the same `ScenarioLobbyScreen`, so the panel shows there too.

@@ -31,3 +31,7 @@ void registerChatObserver(ChatObserverFn fn);
 // fxsave/fninit. Lockstep drops chat outside a running match, so a line posted
 // in the lobby goes nowhere. Returns false if the chat panel cannot be found.
 bool chatPost(const wchar_t *text, int length);
+
+// True while the local player has typed something into the chat input and not
+// sent it. chatPost replaces that text, so a post that can wait should wait.
+bool chatDraftPending();

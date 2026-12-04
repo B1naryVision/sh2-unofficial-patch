@@ -46,6 +46,7 @@ SRCS = src/dllmain.cpp \
        src/patches/handshake.cpp \
        src/patches/lobbyPanel.cpp \
        src/patches/matchRules.cpp \
+       src/patches/peaceTime.cpp \
        src/patches/ballistaAutoFire.cpp \
        src/patches/disbandRefundGuard.cpp \
        src/patches/noMarket.cpp \
