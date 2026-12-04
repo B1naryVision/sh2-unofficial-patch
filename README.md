@@ -86,6 +86,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Max rank match rule: nobody, AI included, is promoted past the host's chosen rank](docs/features/rank-cap.md) | `base+0x5c5c68`, `base+0x2673b7`, `base+0x267a42`, `base+0x267d7f` | Unreleased |
 | [Decom/Recom match rule: a disbanded troop turns into a peasant on the spot and walks home](docs/features/decom-recom.md) | `base+0xf6423`, `base+0x8fa76` | Unreleased |
 | [Crash when diseased units near the top of the map stagger off it, on automatically when every player has it](docs/bugs/disease-wander-crash.md) | `base+0xeaf0a` | Unreleased |
+| [Possible crash when Steam sends the game a warning message](docs/bugs/steam-warning-crash.md) | `ffonlinelib.dll+0x14c0` | Unreleased |
 | [Troops ride siege towers match rule: right-click your tower to board, `D` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Unreleased |
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Unreleased |
 | [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Unreleased |

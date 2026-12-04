@@ -370,6 +370,7 @@ const HISTORY = [
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
     "Troops can ride siege towers into battle and fight from the top",
     "Fixed a crash when disease spreads near the top edge of the map",
+    "Fixed a possible crash when Steam sends the game a warning message",
     "The patch's panels now look like the game's own menus",
     "The host can set a peace time: everyone with the patch sees it count down, and the host's game posts \"PT Over\" when it ends"
   ]},

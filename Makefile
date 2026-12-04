@@ -41,6 +41,7 @@ SRCS = src/dllmain.cpp \
        src/patches/introSkip.cpp \
        src/patches/mpConnectCompleteCrash.cpp \
        src/patches/startupQuitCrash.cpp \
+       src/patches/steamWarningCrash.cpp \
        src/patches/lobbyInProgressFilter.cpp \
        src/patches/pingCommand.cpp \
        src/patches/handshake.cpp \

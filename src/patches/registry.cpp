@@ -32,6 +32,7 @@
 #include "shiftRecruit.h"
 #include "siegeCampHotkey.h"
 #include "startupQuitCrash.h"
+#include "steamWarningCrash.h"
 #include "stopTroopsHotkey.h"
 #include "zoomLimit.h"
 #include "zoomSpeed.h"
@@ -53,6 +54,7 @@ void applyUnofficialPatches() {
     installBarracksCrashFix();
     installMapEdgeCrashFix();
     installStartupQuitCrashFix();
+    installSteamWarningCrashFix();
     installStopTroopsHotkey();
     installAttackHotkey();
     installZoomSpeed();
