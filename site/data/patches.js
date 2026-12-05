@@ -57,7 +57,7 @@ const SITE = {
   releases:    "https://github.com/B1naryVision/sh2-unofficial-patch/releases/latest",
   issues:      "https://github.com/B1naryVision/sh2-unofficial-patch/issues",
   discord:     "BinaryVision",
-  fallbackVer: "v0.9.1",   /* shown if GitHub cannot be reached */
+  fallbackVer: "v0.10.0",  /* shown if GitHub cannot be reached */
 
   /* The video playlist: release walkthroughs, embedded in its own
      section. Clear playlistId to hide that section entirely. */
@@ -124,7 +124,7 @@ const PATCHES = [
     now:"A distracted outlaw picks another nearby patch of moat to fill, or goes back, and the game carries on. It is always on in single player, and on in any multiplayer match where every player has the patch."
   },
   {
-    id:"disease-wander-crash", cat:"crashes", kind:"fix", version:"next", mp:"all",
+    id:"disease-wander-crash", cat:"crashes", kind:"fix", version:"0.10.0", mp:"all",
     title:"Crash when disease spreads near the edge of the map",
     was:"A sick unit near the top edge of the map could stagger towards a spot off the map and crash the game to the desktop. It only happened on some computers.",
     now:"Sick units only stagger to spots on the map, or stay where they are, and the game carries on. It is always on in single player, and on in any multiplayer match where every player has the patch."
@@ -188,28 +188,28 @@ const PATCHES = [
     how:"As host, click Dead shields let shots through in the lobby panel to switch it on. It only takes effect when every player has the patch."
   },
   {
-    id:"rank-cap", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"rank-cap", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"all", optIn:true,
     title:"Cap everyone's rank",
     was:"Every lord, the AI included, could climb all the way to Duke, so there was no way to play a match where nobody gets the top ranks.",
     now:"The host can choose the highest rank anyone may reach in the match, from Freeman to Earl (Freeman means nobody is promoted at all). Nobody is promoted past it, and the promotion screen shows it as the top rank. Anyone who starts above it keeps their rank but cannot go higher.",
     how:"As host, click Max rank in the lobby panel to step through the ranks; right-click steps back. It only takes effect when every player has the patch."
   },
   {
-    id:"decom-recom", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"decom-recom", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"all", optIn:true,
     title:"Disbanded troops walk home (Decom/Recom)",
     was:"Since Firefly's patch 1.4.1, a disbanded troop's peasant appears safely at one of your hovels, so the older rule, where it turns into a peasant on the spot and walks back to the castle, could not be played.",
     now:"The host can bring back the older rule: a disbanded troop turns into a peasant where it stood and walks back to the keep. It can be recruited again straight away, but until then the enemy can catch it on the way. If there is no way home from where it stood, it appears at a hovel as usual. AI players follow the same rule.",
     how:"As host, click Decom/Recom in the lobby panel to switch it on. It only takes effect when every player has the patch."
   },
   {
-    id:"tower-riders", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"tower-riders", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"all", optIn:true,
     title:"Troops ride siege towers",
     was:"Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.",
     now:"Foot soldiers can board your own siege towers, up to 25 per tower. They ride on top, move with the tower and fight from there, stay on when it docks against a wall, and come down behind it when you tell them to. If the tower is destroyed, they fall off.",
     how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press D with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
-    id:"peace-time", cat:"multiplayer", kind:"feature", version:"next", mp:"host", optIn:true,
+    id:"peace-time", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"host", optIn:true,
     title:"Peace time countdown",
     was:"Players who agreed on a few minutes of peace at the start of a match had to keep time themselves, and nobody could be sure when it was over.",
     now:"The host sets a peace time in the lobby. The host's game announces it in chat when the match starts, every player with the patch sees a countdown at the top of the screen, and when it runs out the host's game posts \"PT Over\". It counts real minutes, so a laggy match does not stretch it. It is only a timer: nothing stops anyone attacking.",
@@ -338,7 +338,7 @@ const PATCHES = [
     how:"Automatic. If you want them larger or smaller, set Scale under [ui] to a percentage between 50 and 300."
   },
   {
-    id:"ui-skin", cat:"interface", kind:"improvement", version:"next", mp:"solo",
+    id:"ui-skin", cat:"interface", kind:"improvement", version:"0.10.0", mp:"solo",
     title:"Patch panels that look like part of the game",
     was:"The patch's panels were plain grey boxes that looked out of place next to Stronghold 2's own menus.",
     now:"Every patch panel now uses the game's own leather, gold frames, buttons, switches and lettering, taken from your own copy of the game. The panels shown over the battlefield get a lighter frame so they hide less of the map.",
@@ -365,7 +365,7 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
-  { v:"next", date:"", items:[
+  { v:"0.10.0", date:"", items:[
     "The host can cap the highest rank anyone may reach in a match",
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
     "Troops can ride siege towers into battle and fight from the top",

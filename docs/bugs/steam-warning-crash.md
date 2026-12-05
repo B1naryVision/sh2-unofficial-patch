@@ -1,6 +1,6 @@
 # Steam Warning Messages Used as a Format String
 
-**Status**: Fixed, unreleased
+**Status**: Fixed in v0.10.0
 **Severity**: Unknown. The bug is real, but no crash has been traced to it yet.
 **Game version**: Steam build v1.5.0, `ffonlinelib.dll` timestamp `0x5e9e199e`
 

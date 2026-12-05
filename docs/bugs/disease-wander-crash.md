@@ -1,8 +1,10 @@
 # Diseased Units Near the Top of the Map Crash the Game
 
-**Status:** Fixed (unreleased), as an automatic match fix (`src/patches/diseaseWanderGuard.cpp`).
-Root cause established by static analysis of the WER report's fault offset. Not yet playtested,
-and the replay test (test 6 in [match-rules.md](../features/match-rules.md)) has not been run.
+**Status:** Fixed in v0.10.0, as an automatic match fix (`src/patches/diseaseWanderGuard.cpp`).
+Root cause established by static analysis of the WER report's fault offset. The crash
+is very hard to reproduce, so the fix has not been tested against it directly; it has caused no
+problems in play. The replay test (test 6 in [match-rules.md](../features/match-rules.md)) has not
+been run.
 **Affected version:** Stronghold 2 Steam v1.5.0 (exe timestamp `0x5ea311c0`)
 **Patch type:** 6-byte detour into a 32-byte cave, switched per match by
 `patches/matchRules.cpp`.

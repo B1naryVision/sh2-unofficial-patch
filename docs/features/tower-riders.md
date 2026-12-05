@@ -1,6 +1,6 @@
 # Troops Ride Siege Towers (match rule)
 
-**Status:** unreleased. Rule bit `RULE_TOWER_RIDERS` (`0x400`), host option, also available
+**Status:** Added in v0.10.0. Rule bit `RULE_TOWER_RIDERS` (`0x400`), host option, also available
 in single player from the player's own `[matchrules] TowerRiders` choice.
 
 Foot soldiers can board their own player's siege tower, ride on its deck while it moves,

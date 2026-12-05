@@ -1,6 +1,6 @@
 # Peace Time
 
-**Status:** Unreleased. Built 2026-12-02; not yet playtested.
+**Status:** Added in v0.10.0. Built 2026-12-02; playtested before the release.
 **Config**: the host clicks *Peace time* in the [lobby panel](lobby-panel.md) to step
 through Off, 5, 10, 15, 20, 25, 30, 40, 50 and 60 minutes (right-click steps back). The
 choice is remembered as `[matchrules] PeaceTime = <minutes>` (`None`, the default, is off;

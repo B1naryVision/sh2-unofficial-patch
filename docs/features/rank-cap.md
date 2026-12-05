@@ -1,6 +1,7 @@
 # Max Rank — Match Option
 
-**Status:** Unreleased. Built 2026-11-29 from static analysis; not yet playtested.
+**Status:** Added in v0.10.0. Built 2026-11-29 from static analysis; playtested before
+the release. No replay test result (test 8 below) is recorded.
 **Config**: the host clicks *Max rank* in the [lobby panel](lobby-panel.md) to step through
 the ranks (right-click steps back): Off, Freeman, Yeoman, Squire, Knight, Knight Bachelor, Knight
 Errant, Royal Champion, Baron, Earl. The choice is remembered as

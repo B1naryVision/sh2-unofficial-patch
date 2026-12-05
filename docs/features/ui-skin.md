@@ -1,6 +1,6 @@
 # Panels Drawn in the Game's Own Style (`overlaySkin`)
 
-**Status:** Unreleased
+**Status:** Added in v0.10.0
 **Affected version:** Stronghold 2 Steam v1.5.0
 **Patch type:** No game-code change. A drawing layer
 (`src/core/overlaySkin.cpp`, `src/core/skinRaster.cpp`) and one palette

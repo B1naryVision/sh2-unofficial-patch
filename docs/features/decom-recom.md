@@ -1,7 +1,7 @@
 # Decom/Recom — Match Option
 
-**Status:** Unreleased. Built 2026-11-29 as a host [match option](match-rules.md); not yet
-playtested.
+**Status:** Added in v0.10.0. Built 2026-11-29 as a host [match option](match-rules.md);
+playtested before the release. No replay test result (test 7 below) is recorded.
 **Config**: the host clicks *Decom/Recom* in the [lobby panel](lobby-panel.md)
 (`[matchrules] DecomRecom`). Rule bit `0x200`. Only active together with the
 [disband peasant fix](../bugs/disband-peasant-duplication.md) (bit `0x2`).
