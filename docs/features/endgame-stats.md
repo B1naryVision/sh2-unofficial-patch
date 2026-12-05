@@ -20,10 +20,11 @@ Hooks `WinScreen::OnActivate` and `LoseScreen::OnActivate`. When either fires, a
 translucent panel is drawn over the game showing per-player statistics:
 
 - Player color and title
-- Gold balance, honour total, popularity
+- Gold balance, unspent honour, popularity
 - Army size (troops and siege separately)
-- Per-source income (trade, castle tax, estate tax)
+- Per-source income (trade, castle tax, estate tax) and its total
 - Per-source honour (feasting, dancing, monastery, jousting, church, granary, statues, crime)
+  and its total
 - Cumulative units recruited by type (tracked via unit spawn hook throughout the game)
 
 The overlay is dismissed (and all tracking state reset) when the player leaves
@@ -381,7 +382,7 @@ All offsets are relative to the player object pointer.
 | Field | Offset | Type | Evidence |
 | --- | --- | --- | --- |
 | Colour index (1=Red…10=Gray) | `+0x4` | int | x32dbg dump. Reliable mid-game; corrupts near endgame (see Player Name Mapping). Used frozen-early as the name-array index. |
-| Honour total | `+0x1C` | int | x32dbg dump |
+| Honour (unspent balance; promotions subtract from it, VA `0x41c0ea`) | `+0x1C` | int | x32dbg dump |
 | Regular army count | `+0xD8C` | int | x32dbg dump |
 | Siege unit count | `+0xD90` | int | x32dbg dump |
 | Title index (0=Freeman…9=Duke) | `+0xF58` | int | x32dbg dump |

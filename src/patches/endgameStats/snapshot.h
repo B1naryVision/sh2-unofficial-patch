@@ -22,6 +22,18 @@ struct RawPlayerStat {
     int honSrc[8]; // feasting, dancing, monastery, jousting, church, granary, statues, crime
 };
 
+// Total of a per-source array (income, honSrc). Integer only, so it is safe on
+// any path.
+template <int N> inline int sumSources(const int (&values)[N]) {
+    int total = 0;
+
+    for (int value : values) {
+        total += value;
+    }
+
+    return total;
+}
+
 inline float bitsToFloat(uint32_t bits) {
     float f;
     __builtin_memcpy(&f, &bits, sizeof(f));

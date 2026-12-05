@@ -18,6 +18,8 @@ static const uintptr_t CHAT_EXECUTE_RVA = 0x1e89f0; // ChatChore::execute
 static const uintptr_t CHORE_SENDER_OFF = 0x08; // sender's network peer id
 static const uintptr_t CHORE_TEXT_OFF = 0x0c; // std::wstring
 
+static const uintptr_t IS_VISIBLE_RVA = 0xcfa0; // Pane::isVisible
+
 static const uintptr_t PANEL_TEXT_OFF = 0x2f8; // std::wstring holding the typed line
 static const uintptr_t PANEL_CARET_OFF = 0x334; // cleared alongside the text on send
 
@@ -30,6 +32,7 @@ typedef void(__attribute__((thiscall)) * AssignFn)(
     void *dest, const GameWString *src, uint32_t pos, uint32_t len
 );
 typedef void(__attribute__((thiscall)) * ChatSubmitFn)(void *panel);
+typedef bool(__attribute__((thiscall)) * IsVisibleFn)(void *pane);
 typedef void(__attribute__((thiscall)) * ChoreExecuteFn)(void *chore);
 
 struct ChatCommand {
@@ -186,6 +189,15 @@ bool chatDraftPending() {
 
     return readWString((const GameWString *)((uintptr_t)s_panel + PANEL_TEXT_OFF), &length) !=
            nullptr;
+}
+
+// The test GameScreen::onKeyDown makes before it handles any shortcut.
+bool chatOpen() {
+    if (!findPanel()) {
+        return false;
+    }
+
+    return ((IsVisibleFn)(gameBase() + IS_VISIBLE_RVA))(s_panel);
 }
 
 extern "C" int chatCommandSubmit(void *panel) {

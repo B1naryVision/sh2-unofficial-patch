@@ -581,6 +581,10 @@ static std::vector<Row> buildRows() {
         }));
     }
 
+    rows.push_back(valueRow(L"  Total", CLR_GOLD_HEAD, CLR_KEY, [](const ViewerPlayer &p) {
+        return sumSources(p.stat.income);
+    }));
+
     rows.push_back(makeRow(RowKind::Gap, L"", CLR_LABEL));
 
     static const wchar_t *HONOUR[] = {L"  Feasting", L"  Dancing", L"  Monastery", L"  Jousting",
@@ -594,6 +598,10 @@ static std::vector<Row> buildRows() {
             })
         );
     }
+
+    rows.push_back(valueRow(L"  Total", CLR_HONOUR_HEAD, CLR_KEY, [](const ViewerPlayer &p) {
+        return sumSources(p.stat.honSrc);
+    }));
 
     rows.push_back(makeRow(RowKind::Gap, L"", CLR_LABEL));
 

@@ -48,6 +48,12 @@ trampoline hooked into the main-loop body:
 
 `H` is safe: the exe never polls it, and it is unbound by default.
 
+Polling also sees keys typed into the in-game chat, so the hotkey is ignored while the chat
+box is open. `chatOpen` (`src/core/chatCommand.cpp`) calls `Pane::isVisible` (RVA `0xcfa0`) on
+the chat panel (`GameScreen+0xf5e68`), the same test `GameScreen::onKeyDown` makes at VA
+`0x5f253d` before it handles any stock shortcut. With chat closed, its visible byte (`+0xc8`)
+reads 0 in two in-match dumps.
+
 ---
 
 ## The stop routine (resolved offsets)

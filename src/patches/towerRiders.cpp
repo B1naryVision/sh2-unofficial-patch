@@ -1,4 +1,5 @@
 #include "towerRiders.h"
+#include "../core/chatCommand.h"
 #include "../core/cleanFpu.h"
 #include "../core/exeBase.h"
 #include "../core/frameTick.h"
@@ -185,7 +186,7 @@ static uintptr_t s_base = 0;
 static bool s_ready = false;
 static bool s_enabled = false;
 static bool s_dismountInstalled = false;
-static Hotkey s_dismountKey = {'D', 0};
+static Hotkey s_dismountKey = {'U', 0};
 
 static uintptr_t rva(uintptr_t offset) { return s_base + offset; }
 
@@ -846,7 +847,7 @@ static void dismountTick() {
     const bool edge = down && !prev && !keybindCaptureActive() && gameWindowFocused();
     prev = down;
 
-    if (!edge || !s_enabled || !gameScreenUp()) {
+    if (!edge || !s_enabled || !gameScreenUp() || chatOpen()) {
         return;
     }
 

@@ -206,7 +206,7 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
     rows.push_back(makeValueRow(snap, L"Gold (treasury)", CLR_LABEL, [](const PlayerRow &p) {
         return p.gold;
     }));
-    rows.push_back(makeValueRow(snap, L"Honour (total)", CLR_LABEL, [](const PlayerRow &p) {
+    rows.push_back(makeValueRow(snap, L"Honour (unspent)", CLR_LABEL, [](const PlayerRow &p) {
         return p.honor;
     }));
     rows.push_back(makeValueRow(snap, L"Popularity", CLR_LABEL, [](const PlayerRow &p) {
@@ -229,6 +229,10 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
         }));
     }
 
+    rows.push_back(makeValueRow(snap, L"  Total", CLR_GOLD_HEAD, [](const PlayerRow &p) {
+        return sumSources(p.income);
+    }));
+
     rows.push_back(makeGap());
 
     static const wchar_t *HON_LABELS[] = {L"  Feasting", L"  Dancing", L"  Monastery",
@@ -243,6 +247,10 @@ static std::vector<Row> buildRows(const EndgameSnapshot &snap) {
             })
         );
     }
+
+    rows.push_back(makeValueRow(snap, L"  Total", CLR_HONOUR_HEAD, [](const PlayerRow &p) {
+        return sumSources(p.honSrc);
+    }));
 
     rows.push_back(makeGap());
     rows.push_back(makeSection(L"Units recruited", CLR_UNITS_HEAD));

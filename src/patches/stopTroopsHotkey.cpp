@@ -1,4 +1,5 @@
 #include "stopTroopsHotkey.h"
+#include "../core/chatCommand.h"
 #include "../core/frameTick.h"
 #include "../core/hotkey.h"
 #include "../core/keybindWidget.h"
@@ -40,7 +41,8 @@ static void stopHotkeyTick() {
 
     // Polling bypasses the window procedure, so a rebind prompt cannot swallow
     // this key the way it swallows the game's own input — check it explicitly.
-    if (down && !prevDown && !keybindCaptureActive() && gameWindowFocused()) {
+    // The same goes for typing in chat.
+    if (down && !prevDown && !keybindCaptureActive() && !chatOpen() && gameWindowFocused()) {
         triggerStopSelectedTroops();
     }
 

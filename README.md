@@ -49,8 +49,8 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [AI opponents in multiplayer lobbies](docs/features/mp-ai-enable.md) | `base+0x2A0F69` | Added in v0.2.0 |
 | [Skip the intro videos on launch](docs/features/intro-skip.md) | `base+0x4DA9F8`, `base+0x27BB0D` | Added in v0.2.0; stutter fix in v0.8.0 |
 | [MP connect-complete crash](docs/bugs/mp-connect-complete-crash.md) | `base+0x3d85c6` | Added in v0.3.0 |
-| [End-of-game statistics overlay](docs/features/endgame-stats.md) | `base+0x297fa0`, `base+0x297700` | Added in v0.3.0 |
-| [Stop selected troops hotkey (`H`)](docs/features/stop-troops-hotkey.md) | `base+0xf3140` | Added in v0.4.0 |
+| [End-of-game statistics overlay](docs/features/endgame-stats.md) | `base+0x297fa0`, `base+0x297700` | Added in v0.3.0; gold and honour totals in v0.10.0 |
+| [Stop selected troops hotkey (`H`)](docs/features/stop-troops-hotkey.md) | `base+0xf3140` | Added in v0.4.0; ignored while typing in chat in v0.10.0 |
 | [Barracks UI crash on Lord death](docs/bugs/barracks-lord-death-crash.md) | `base+0x2207c6` | Fixed in v0.4.0 |
 | [Attack-move toggle hotkey (`Mouse4`)](docs/features/attack-move-hotkey.md) | `base+0x22e7d0`, `base+0x300e1` | Added in v0.5.0 |
 | [Configurable camera zoom speed (opt-in)](docs/features/zoom-speed.md) | `base+0x3623D8` | Added in v0.5.0 |
@@ -87,7 +87,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Decom/Recom match rule: a disbanded troop turns into a peasant on the spot and walks home](docs/features/decom-recom.md) | `base+0xf6423`, `base+0x8fa76` | Added in v0.10.0 |
 | [Crash when diseased units near the top of the map stagger off it, on automatically when every player has it](docs/bugs/disease-wander-crash.md) | `base+0xeaf0a` | Fixed in v0.10.0 |
 | [Possible crash when Steam sends the game a warning message](docs/bugs/steam-warning-crash.md) | `ffonlinelib.dll+0x14c0` | Fixed in v0.10.0 |
-| [Troops ride siege towers match rule: right-click your tower to board, `D` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Added in v0.10.0 |
+| [Troops ride siege towers match rule: right-click your tower to board, `U` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Added in v0.10.0 |
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Added in v0.10.0 |
 | [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Added in v0.10.0 |
 

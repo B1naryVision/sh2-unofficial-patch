@@ -206,7 +206,7 @@ const PATCHES = [
     title:"Troops ride siege towers",
     was:"Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.",
     now:"Foot soldiers can board your own siege towers, up to 25 per tower. They ride on top, move with the tower and fight from there, stay on when it docks against a wall, and come down behind it when you tell them to. If the tower is destroyed, they fall off.",
-    how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press D with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
+    how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press U with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
     id:"peace-time", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"host", optIn:true,
@@ -366,10 +366,12 @@ const PATCHES = [
    ================================================================== */
 const HISTORY = [
   { v:"0.10.0", date:"", items:[
+    "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",
     "The host can cap the highest rank anyone may reach in a match",
     "The host can let disbanded troops turn into peasants on the spot and walk home, as before Firefly's patch 1.4.1",
     "Troops can ride siege towers into battle and fight from the top",
     "Fixed a crash when disease spreads near the top edge of the map",
+    "Typing in chat no longer stops your selected troops",
     "Fixed a possible crash when Steam sends the game a warning message",
     "The patch's panels now look like the game's own menus",
     "The host can set a peace time: everyone with the patch sees it count down, and the host's game posts \"PT Over\" when it ends"
@@ -459,6 +461,7 @@ const SETTINGS = [
     ["SettingsPanel","Ctrl+Shift+O","Opens the panel where you can change all of these keys in game."],
     ["StopTroops","H","Stops the troops you have selected."],
     ["AttackToggle","Mouse4","Turns the Attack stance on and off for selected troops."],
+    ["DismountTower","U","Brings troops riding a siege tower back down, when that match rule is on."],
     ["AutoMarketPanel","Backtick","Opens the automatic buying and selling panel."],
     ["ReplayPanel","RBracket","Shows or hides the stats panel while you watch a replay."],
     ["ReplaySkip","Period","Skips a minute ahead while you watch a replay."],

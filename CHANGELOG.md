@@ -4,6 +4,16 @@
 
 ## [0.10.0]
 
+### [Feature] - Total Gold and Honour Earned in the Statistics
+
+- **What the issue was:** The end-of-game statistics and the replay panel listed gold and honour by source, but you had to add them up yourself to see who had earned the most.
+- **What we changed:** Both lists now end with a total for each player. The end-of-game row that was labelled "Honour (total)" only ever showed the honour a player had left to spend, so it now says "Honour (unspent)".
+
+### [Fix] - Typing in Chat No Longer Stops Your Troops
+
+- **What the issue was:** Typing the letter H in the in-game chat also pressed the Stop troops shortcut, so your selected troops stopped in the middle of what they were doing.
+- **What we changed:** The Stop troops shortcut is now ignored while you are typing in chat.
+
 ### [Feature] - Peace Time Countdown
 
 - **What the issue was:** Players who agreed on a few minutes of peace at the start of a match had to keep time themselves, and nobody could be sure when it was over.
@@ -27,7 +37,7 @@
 ### [Feature] - Troops Can Ride Siege Towers, as a Match Rule
 
 - **What the issue was:** Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.
-- **What we changed:** With "Troops ride siege towers" switched on, select foot soldiers and right-click one of your own siege towers (the cursor turns into a ladder over a tower they can board): they walk over and take their places on top, up to 25 per tower, then move with it and fight from there. They stay on when you move the tower or dock it against a wall, and the Dismount key (D) sets them down behind it: all of them with the tower selected, or just the riders you select. If the tower is destroyed they fall off. In multiplayer the host switches it on in the lobby panel and it only takes effect when every player has the patch; in single player your own choice in the settings file decides it.
+- **What we changed:** With "Troops ride siege towers" switched on, select foot soldiers and right-click one of your own siege towers (the cursor turns into a ladder over a tower they can board): they walk over and take their places on top, up to 25 per tower, then move with it and fight from there. They stay on when you move the tower or dock it against a wall, and the Dismount key (U) sets them down behind it: all of them with the tower selected, or just the riders you select. If the tower is destroyed they fall off. In multiplayer the host switches it on in the lobby panel and it only takes effect when every player has the patch; in single player your own choice in the settings file decides it.
 
 ### [Feature] - Disbanded Troops Can Walk Home Again, as a Match Rule
 

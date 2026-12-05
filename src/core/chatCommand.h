@@ -35,3 +35,7 @@ bool chatPost(const wchar_t *text, int length);
 // True while the local player has typed something into the chat input and not
 // sent it. chatPost replaces that text, so a post that can wait should wait.
 bool chatDraftPending();
+
+// True while the in-game chat box is open for typing. The game ignores its own
+// shortcuts then, so a polled hotkey should too. Plain reads, safe from any hook.
+bool chatOpen();

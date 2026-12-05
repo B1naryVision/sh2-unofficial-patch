@@ -18,7 +18,7 @@ Addresses are VAs at ImageBase `0x400000` unless marked as RVAs.
 - **Ride:** riders move and turn with the tower, shoot from it, and ignore move orders, so a
   move order to a selection holding the tower and its riders moves only the tower.
 - **Dock:** riders stay on when the tower docks against a wall.
-- **Dismount:** press the Dismount key (`[hotkeys] DismountTower`, default `D`). With the
+- **Dismount:** press the Dismount key (`[hotkeys] DismountTower`, default `U`). With the
   tower selected, all of its riders are set down on the ground behind it, the side away from
   the bridge; with only some of its riders selected, just those.
 - **Tower destroyed:** riders fall off where they sat and take damage, by the stock code
@@ -165,8 +165,12 @@ flagging; otherwise it tail-calls `0x4f0af0`. The cursor indices follow the load
 
 ### The Dismount hotkey
 
-A frame-tick poll (`[hotkeys] DismountTower`, default `D`, which `GameScreen::onKeyDown` does
-not use). For each own tower in the selection, and each tower carrying a selected rider, it
+A frame-tick poll (`[hotkeys] DismountTower`, default `U`). The first default was `D`, which
+`GameScreen::onKeyDown` does not use, but the camera polls W/A/S/D for panning, so panning
+right set the riders down. The stock keys in a match are the digits, B, C, G, J to P, R, T, V, X
+and Z (key switches at `0x5f2510`), W/A/S/D (pan, `0x5fef1b`) and Q/E (rotate, `0x5f846b`);
+`H` and `F` are the patch's own. That leaves I, U and Y.
+The key is ignored while the chat box is open (`chatOpen`, `src/core/chatCommand.cpp`). For each own tower in the selection, and each tower carrying a selected rider, it
 posts one `AttackActorChore` through the stock poster `0x4f38a0`, aimed at a selected rider
 of that tower when there is one and otherwise at any of its riders. The poster sends the
 selection first, so the executor sees exactly what was selected. It does nothing while the
@@ -250,8 +254,8 @@ class `+0xbc`, gold in the table at `0xa8d9d8`, halved for AI players).
    They walk over and climb on; the 26th archer onward stops beside it.
 2. Riders shoot from both tower sizes; a move order with tower and riders selected moves only
    the tower.
-3. `D` with the tower selected: all of its riders come down behind it and take orders again.
-   `D` with only some riders selected: just those come down. Another tower's riders stay on.
+3. `U` with the tower selected: all of its riders come down behind it and take orders again.
+   `U` with only some riders selected: just those come down. Another tower's riders stay on.
 4. Give a boarding unit another order on the way: it must not board later.
 5. Destroy a loaded tower; dock a loaded tower; save and reload with riders and with units
    still walking to board.

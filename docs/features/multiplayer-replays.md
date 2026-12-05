@@ -25,8 +25,8 @@ While a replay plays, the viewer is a spectator:
   Tab). Clicks and command keys are blocked, so nothing the viewer does can
   change the match.
 - **`]`** shows or hides the **replay panel**: live per-player stats (gold,
-  honour, popularity, troops, siege, gold and honour by source, units recruited,
-  units killed by type), the **match time** with a timeline, and a **Game
+  honour, popularity, troops, siege, gold and honour by source with totals, units
+  recruited, units killed by type), the **match time** with a timeline, and a **Game
   Speed** slider.
 - **Skip ahead**: click a point ahead on the panel's timeline, use its **+30 s**,
   **+1 min** and **+5 min** buttons, or press **`.`** (a minute per press). The
