@@ -47,6 +47,7 @@ Two lists in one panel:
 | Attack voices | `[sound] AttackVoices` | Off / On | [attack-voices.md](attack-voices.md) |
 | Shift-click recruits | `[recruitment] RecruitmentShiftMultiplier` | slider, Off–100 | [shift-click-recruitment.md](shift-click-recruitment.md) |
 | Started games in the list | `[multiplayer] HideInProgressLobbies` | Show all / Hide started | [in-progress-lobbies.md](../bugs/in-progress-lobbies.md) |
+| Who the match waits for | `[multiplayer] WaitingNotice` | Off / On | [wait-notice.md](wait-notice.md) |
 | Panel size | `[ui] Scale` | slider, Auto–300% | [ui-scale.md](ui-scale.md) |
 
 `[matchrules]` is deliberately not here either: those are settings of a match, chosen by the

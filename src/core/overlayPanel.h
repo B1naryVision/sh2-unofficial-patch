@@ -120,6 +120,9 @@ int overlayPanelLineHeight(HFONT font);
 // Width of `text` (ASCII, measured as UTF-16) in `font`.
 int overlayPanelTextWidth(HFONT font, const char *text);
 
+// The same for text that is already UTF-16.
+int overlayPanelTextWidthW(HFONT font, const wchar_t *text, int len);
+
 // GDI conveniences shared by the panels; `text` is ASCII, drawn as UTF-16.
 // Every text call draws the drop shadow the game's menus use.
 void overlayPanelFill(HDC dc, int l, int t, int r, int b, COLORREF color);

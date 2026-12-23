@@ -47,7 +47,7 @@ static void *patchVtableSlot(void *comObject, int index, void *hook) {
 // keep headroom: six callbacks use it today (endgame stats,
 // auto-market editor, settings panel, replay panel, and the replay vision and
 // spectator guards' window-subclass checks).
-static const int MAX_RENDER_CBS = 8;
+static const int MAX_RENDER_CBS = 16;
 static D3DRenderFn s_renderCbs[MAX_RENDER_CBS] = {};
 static int s_renderCbCount = 0;
 

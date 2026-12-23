@@ -20,6 +20,7 @@
 #include "siegeCampHotkey.h"
 #include "stopTroopsHotkey.h"
 #include "towerRiders.h"
+#include "waitNotice.h"
 #include "zoomLimit.h"
 #include "zoomSpeed.h"
 #include <cstdio>
@@ -286,6 +287,10 @@ static int lobbyFilterGet() { return lobbyFilterEnabled() ? 1 : 0; }
 
 static void lobbyFilterSet(int v) { lobbyFilterSetEnabled(v != 0); }
 
+static int waitNoticeGet() { return waitNoticeEnabled() ? 1 : 0; }
+
+static void waitNoticeSet(int v) { waitNoticeSetEnabled(v != 0); }
+
 static int recordMpGet() { return replaySessionRecordMultiplayer() ? 1 : 0; }
 
 static void recordMpSet(int v) { replaySessionSetRecordMultiplayer(v != 0); }
@@ -447,6 +452,23 @@ static OptionRow s_optRows[] = {
      lobbyFilterGet,
      lobbyFilterSet,
      lobbyFilterFailed,
+     nullptr,
+     nullptr,
+     false,
+     {}},
+    {"Who the match waits for",
+     "multiplayer",
+     "WaitingNotice",
+     OPTION_CHOICE,
+     0,
+     1,
+     1,
+     CHOICE_RECORD,
+     INI_BOOL,
+     2,
+     waitNoticeGet,
+     waitNoticeSet,
+     neverFails,
      nullptr,
      nullptr,
      false,

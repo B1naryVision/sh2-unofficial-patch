@@ -76,6 +76,7 @@ the game has created a device to read a backbuffer size from
 | `[sound]` | `AttackVoices` | `1` | Troops say one of their attack lines when you order an attack, as they already do for a move ([attack-voices.md](attack-voices.md)); `0` leaves the game code untouched |
 | `[ui]` | `Scale` | `Auto` | Size of the patch's overlay panels in percent ([ui-scale.md](ui-scale.md)); `Auto` derives it from the game's resolution, `50`–`300` sets it by hand, anything else falls back to `Auto` |
 | `[multiplayer]` | `HideInProgressLobbies` | `1` | Leave games that have already started out of the multiplayer game list ([in-progress-lobbies.md](../bugs/in-progress-lobbies.md)); `0` restores the stock list (no hooks installed) |
+| `[multiplayer]` | `WaitingNotice` | `1` | Name the player a frozen multiplayer match is waiting for ([wait-notice.md](wait-notice.md)); `0` hides it |
 | `[matchrules]` | `BallistaAutoFire` | `0` | As host, switch on field ballista auto-fire for multiplayer matches where every player supports it ([match-rules.md](match-rules.md)); set by clicking the rule in the lobby panel, not in the settings panel; ignored when not hosting |
 | `[matchrules]` | `NoMarket` | `0` | As host, no Market building or market trading for anyone in the match ([no-market.md](no-market.md)); set from the lobby panel like every rule |
 | `[matchrules]` | `UnitCap550` | `0` | As host, a 550-unit cap for every player whatever the lobby size ([unit-cap-raise.md](unit-cap-raise.md)) |

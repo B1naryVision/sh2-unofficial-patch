@@ -34,6 +34,7 @@
 #include "startupQuitCrash.h"
 #include "steamWarningCrash.h"
 #include "stopTroopsHotkey.h"
+#include "waitNotice.h"
 #include "zoomLimit.h"
 #include "zoomSpeed.h"
 
@@ -48,6 +49,7 @@ void applyUnofficialPatches() {
     installPingCommand();
     installMatchRules();
     installPeaceTime();
+    installWaitNotice();
     installHandshake();
     installLobbyPanel();
     installEndgameStats();

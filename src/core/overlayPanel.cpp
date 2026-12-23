@@ -301,10 +301,14 @@ int overlayPanelLineHeight(HFONT font) {
 int overlayPanelTextWidth(HFONT font, const char *text) {
     wchar_t w[128];
     int len = toWide(text, w, 128);
+    return overlayPanelTextWidthW(font, w, len);
+}
+
+int overlayPanelTextWidthW(HFONT font, const wchar_t *text, int len) {
     HDC screen = GetDC(nullptr);
     HFONT prev = (HFONT)SelectObject(screen, font);
     SIZE sz = {0, 0};
-    GetTextExtentPoint32W(screen, w, len, &sz);
+    GetTextExtentPoint32W(screen, text, len, &sz);
     SelectObject(screen, prev);
     ReleaseDC(nullptr, screen);
     return sz.cx;

@@ -216,6 +216,13 @@ const PATCHES = [
     how:"As host, click Peace time in the lobby panel to step through 5 to 60 minutes; right-click steps back. Only the host needs the patch; players without it still see the chat messages."
   },
   {
+    id:"wait-notice", cat:"multiplayer", kind:"feature", version:"next", mp:"solo",
+    title:"See who the match is waiting for",
+    was:"When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said \"Waiting for players...\" without saying who.",
+    now:"If the match stands still for more than a second, a small panel at the top of the screen names the player it is waiting for, how long it has been, and when the game will drop them. If nobody at all is answering, it tells you to check your own connection. It does not make the wait shorter.",
+    how:"Automatic. To switch it off, use Who the match waits for in the settings panel (Ctrl+Shift+O)."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -365,6 +372,9 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
+  { v:"next", date:"", items:[
+    "A notice names the player a frozen multiplayer match is waiting for"
+  ]},
   { v:"0.10.0", date:"", items:[
     "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",
     "The host can cap the highest rank anyone may reach in a match",
@@ -478,6 +488,7 @@ const SETTINGS = [
     ["SiegeCampJumpOnSecondPress","1","1 opens the panel first and travels on a second press. 0 restores the old jump-at-once behaviour."],
     ["Scale","Auto","Size of the patch's panels, as a percentage between 50 and 300."],
     ["HideInProgressLobbies","1","Hides games that have already started from the multiplayer list."],
+    ["WaitingNotice","1","Names the player a frozen multiplayer match is waiting for, at the top of the screen. 0 hides it."],
     ["RecruitmentShiftMultiplier","20","How many units a Shift-click queues. 0 turns the feature off."],
     ["RecordMultiplayer","0","1 records every multiplayer match as a replay you can watch from the Load menu."],
     ["MaxReplays","10","How many of your own replays to keep. The oldest are deleted first; replays someone sent you are never touched."]

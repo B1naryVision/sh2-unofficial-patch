@@ -2,6 +2,15 @@
 
 ---
 
+## [Unreleased]
+
+### [Feature] - See Who a Multiplayer Match Is Waiting For
+
+- **What the issue was:** When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said "Waiting for players..." without saying who.
+- **What we changed:** If the match stands still for more than a second, a small panel at the top of the screen names the player it is waiting for and how long it has been, and says when the game will drop them if nothing is arriving from them. If nobody at all is answering, it tells you to check your own connection. It does not make the wait shorter. Only you need the patch, and you can switch it off in the settings panel.
+
+---
+
 ## [0.10.0]
 
 ### [Feature] - Total Gold and Honour Earned in the Statistics

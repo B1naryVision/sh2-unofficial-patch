@@ -28,6 +28,8 @@ struct MaintOnlineId {
 struct MaintPeer {
     uint64_t steamId;
     wchar_t name[MAINT_MAX_NAME];
+    uint32_t peerId; // the session's peer id (GameSpy::Network peer entry +0x34)
+    uint32_t lastKeepalive; // maintNowMs() when its last keepalive arrived (entry +0x14)
 };
 
 // Called on the thread that reads P2P packets, from a function-prologue hook.

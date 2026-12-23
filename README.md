@@ -90,6 +90,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Troops ride siege towers match rule: right-click your tower to board, `U` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Added in v0.10.0 |
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Added in v0.10.0 |
 | [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Added in v0.10.0 |
+| [Waiting notice: names the player a frozen multiplayer match is waiting for](docs/features/wait-notice.md) | — | Unreleased |
 
 ---
 

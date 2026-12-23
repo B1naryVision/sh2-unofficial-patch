@@ -16,6 +16,7 @@ static const uintptr_t PEER_BEGIN_OFF = 0x94; // vector<Peer> begin
 static const uintptr_t PEER_END_OFF = 0x98; // vector<Peer> end
 static const uintptr_t PEER_STRIDE = 0x40;
 static const uintptr_t PEER_STATE_OFF = 0x08; // 1 = active in this session
+static const uintptr_t PEER_KEEPALIVE_OFF = 0x14; // maintNowMs() of its last keepalive
 static const uintptr_t PEER_NAME_OFF = 0x18; // std::wstring
 static const uintptr_t PEER_ID_OFF = 0x34;
 static const uintptr_t NET_LOCAL_PEER_OFF = 0xdc; // our own peer id; that entry is us
@@ -151,6 +152,8 @@ int maintPeers(MaintPeer *out, int max) {
         uint32_t nameLen = 0;
 
         slot.steamId = *(uint64_t *)p;
+        slot.peerId = *(uint32_t *)(p + PEER_ID_OFF);
+        slot.lastKeepalive = *(uint32_t *)(p + PEER_KEEPALIVE_OFF);
         slot.name[0] = 0;
         name = readWString((const GameWString *)(p + PEER_NAME_OFF), &nameLen);
 

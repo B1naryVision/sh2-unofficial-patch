@@ -7,9 +7,9 @@
 //   make skin-preview
 //   tools/skin-preview/skin-preview.exe "<game dir>" "<output dir>"
 //
-// Writes settings-100.bmp, settings-70.bmp, hud-100.bmp and lobby-100.bmp. The
-// HUD panels are drawn translucent in game; composite the HUD sample over a
-// screenshot to judge that.
+// Writes settings-100.bmp, settings-70.bmp, hud-100.bmp, notice-100.bmp and
+// lobby-100.bmp. The HUD panels are drawn translucent in game; composite the HUD
+// sample over a screenshot to judge that.
 
 #include "core/config.h"
 #include "core/d3dHook.h"
@@ -383,6 +383,31 @@ static void paintHud(const char *outDir, int scale) {
     canvasSave(c, outDir, "hud-100.bmp");
 }
 
+// The waiting notice at its widest: one line, sized as waitNotice.cpp sizes it.
+static void paintNotice(const char *outDir, int scale) {
+    static const wchar_t TEXT[] = L"Waiting for \u00c6||\u2022Igni\u2020e, 12s (dropped at 25s)";
+    const int len = (int)(sizeof(TEXT) / sizeof(TEXT[0])) - 1;
+    const int inset = overlaySkinFrameInset(SKIN_FRAME_HUD, scale);
+    const int pad = overlayScaleBy(10, scale);
+    const HFONT font = overlayPanelFont(12, true, scale);
+    const int w = overlayPanelTextWidthW(font, TEXT, len) + 2 * (inset + pad);
+    const int h = overlayPanelLineHeight(font) + 2 * inset + pad;
+    Canvas c;
+
+    if (!canvasOpen(c, w, h)) {
+        return;
+    }
+
+    const RECT rc = {0, 0, w, h};
+
+    overlaySkinPanel(c.dc, w, h, SKIN_FRAME_HUD, scale);
+    SelectObject(c.dc, font);
+    overlayPanelDrawTextW(
+        c.dc, TEXT, len, rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX, THEME_HIGHLIGHT
+    );
+    canvasSave(c, outDir, "notice-100.bmp");
+}
+
 // ── lobby sample ────────────────────────────────────────────────────────────────
 static void paintLobby(const char *outDir, int scale) {
     HFONT body = overlayPanelFont(11, false, scale);
@@ -447,6 +472,7 @@ int main(int argc, char **argv) {
     paintSettings(argv[2], 100, "settings-100.bmp");
     paintSettings(argv[2], 70, "settings-70.bmp");
     paintHud(argv[2], 100);
+    paintNotice(argv[2], 100);
     paintLobby(argv[2], 100);
     return 0;
 }

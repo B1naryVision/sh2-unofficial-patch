@@ -3,6 +3,7 @@
 // and UBSan by `make test`, so an out-of-bounds read in a parser fails the run
 // even when it would not crash.
 
+#include "patches/waitNoticeText.h"
 #include "replay/replayFormat.h"
 #include "replay/replayRetime.h"
 #include "replay/replayTitle.h"
@@ -752,6 +753,68 @@ static void testTitle() {
     }
 }
 
+// ── Waiting notice wording ──────────────────────────────────────────────────
+
+static bool noticeIs(
+    const std::vector<WaitPeer> &peers, uint32_t waitMs, uint32_t dropMs, const wchar_t *expected,
+    bool expectSilent
+) {
+    wchar_t text[96];
+    bool silent = !expectSilent;
+    const WaitView view = {peers.data(), (int)peers.size(), waitMs, dropMs};
+    const int len = waitNoticeFormat(view, text, 96, &silent);
+
+    return len == (int)std::wcslen(expected) && std::wcscmp(text, expected) == 0 &&
+           silent == expectSilent;
+}
+
+static void testWaitNotice() {
+    // Still sending keepalives: how long the match has stood still, no drop.
+    CHECK(noticeIs(
+        {{L"Ann", 1900, true}, {L"Bob", 100, false}}, 5400, 25000, L"Waiting for Ann, 5s", false
+    ));
+    // Gone quiet: counts the silence the game itself drops on.
+    CHECK(noticeIs(
+        {{L"Ann", 12999, true}, {L"Bob", 2000, false}}, 12100, 25000,
+        L"Waiting for Ann, 12s (dropped at 25s)", true
+    ));
+    // The drop is switched off.
+    CHECK(noticeIs(
+        {{L"Ann", 40000, true}, {L"Bob", 0, false}}, 39000, 0, L"Waiting for Ann, 40s", true
+    ));
+    // Two missing: the quietest one is named.
+    CHECK(noticeIs(
+        {{L"Ann", 500, true}, {L"Bob", 4000, true}, {L"Cat", 10, false}}, 4100, 25000,
+        L"Waiting for Bob and 1 more, 4s (dropped at 25s)", true
+    ));
+    // Every player quiet at once, whoever the engine is stuck on.
+    CHECK(noticeIs(
+        {{L"Ann", 8000, true}, {L"Bob", 7000, false}}, 7500, 25000,
+        L"No player is answering, 8s (check your connection)", true
+    ));
+    // With one opponent that cannot be told apart, so they are named.
+    CHECK(
+        noticeIs({{L"Ann", 8000, true}}, 7500, 25000, L"Waiting for Ann, 8s (dropped at 25s)", true)
+    );
+    CHECK(noticeIs({{L"", 0, true}}, 1000, 25000, L"Waiting for a player, 1s", false));
+    // Nobody missing, nobody there: nothing to show.
+    CHECK(noticeIs({{L"Ann", 9000, false}}, 9000, 25000, L"", false));
+    CHECK(noticeIs({}, 9000, 25000, L"", false));
+
+    // A longest name in a buffer too small for it stays terminated.
+    wchar_t small[16];
+    bool silent = false;
+    const WaitPeer peer = {L"ABCDEFGHIJKLMNOPQRSTUVW", 4294967295u, true};
+    const WaitView view = {&peer, 1, 0, 25000};
+    CHECK(waitNoticeFormat(view, small, 16, &silent) == 15 && small[15] == 0);
+
+    // The longest real line fits the buffer the panel uses.
+    wchar_t text[96];
+    const WaitPeer many[] = {{L"ABCDEFGHIJKLMNOPQRSTUVW", 4294967295u, true}, {L"B", 0, true}};
+    const WaitView wide = {many, 2, 0, 25000};
+    CHECK(waitNoticeFormat(wide, text, 96, &silent) < 95);
+}
+
 int main() {
     if (!replayRetimeAcquire()) {
         std::printf("retime storage unavailable\n");
@@ -777,6 +840,7 @@ int main() {
     testPrng();
     fuzzValidators();
     testTitle();
+    testWaitNotice();
     replayRetimeRelease();
     std::printf("%d checks, %d failed\n", s_checks, s_failures);
     return s_failures ? 1 : 0;
