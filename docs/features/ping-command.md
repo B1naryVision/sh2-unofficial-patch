@@ -100,6 +100,27 @@ nobody.
 
 ---
 
+## In the lobby panel
+
+**Status**: added after 0.10.0 (unreleased), not yet playtested.
+
+The [lobby panel](lobby-panel.md) has a ping column, because chat does not exist in the lobby. While
+the lobby screen is up the patch sends the same request every 2 s (the stock keepalive's period)
+to each active session peer the [handshake](patch-handshake.md) lists as `PATCH_FOUND`. Every
+build since 0.7.0 answers it, so the other player needs nothing new. `pingLobbyMs` returns the
+smoothed value (a quarter of each new sample), or nothing once a player has been silent for 10 s.
+
+It works in the lobby because `GameSpy::Network`'s update (VA `0x7ddab0`) runs from the main-loop
+body (`0x4300dc`) on every screen. It pumps channels 1 to 3 whenever a session is up and runs the
+keepalive over the same peer table.
+
+Nothing is sent outside the lobby screen. `!ping` is separate: its rounds and its report are unchanged.
+
+Each number is measured from the local computer, so two players' panels can differ. Frame times
+on both sides are part of it: requests and replies are handled once per frame.
+
+---
+
 ## Hardening
 
 The receive path parses bytes from a remote peer, so it is deliberately dull: exact length
@@ -108,8 +129,9 @@ no allocation, fixed-size peer table, and a per-peer floor on how often a reques
 (`REPLY_MIN_INTERVAL_MS`) so a peer cannot make us send unbounded replies. A round trip above
 `MAX_PLAUSIBLE_RTT_MS` is discarded rather than displayed.
 
-Requests are sent only when a player types `!ping`, never on a timer — a timer would make
-unpatched clients write a log line every few seconds.
+Requests go to an unpatched client only when a player types `!ping`, never on a timer, which
+would make it write a log line every few seconds. The [lobby panel](#in-the-lobby-panel) does use a
+timer, and so only asks players whose patch version it has read.
 
 **A reply is a claim, not a measurement.** A modified client can answer instantly regardless
 of its real latency, or delay its answer. This is a diagnostic for honest and accidental lag,

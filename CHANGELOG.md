@@ -19,6 +19,11 @@
 - **What the issue was:** With multiplayer replays switched on, saving the start of the replay could shift moving troops very slightly on your computer but not on anyone else's, which could put the match out of sync and send everyone back to the main menu.
 - **What we changed:** Recording now leaves the running match exactly as it was. We have not confirmed that this caused any particular match to go out of sync, so please keep reporting it if it happens. Your older replays still play.
 
+### [Feature] - Ping in the Lobby Panel
+
+- **What the issue was:** You could only check the connection to other players once the match had started, by typing !ping in chat.
+- **What we changed:** The lobby panel now shows your ping to each player before the match starts, updated every couple of seconds. Players without the patch show "n/a", because their game cannot answer.
+
 ---
 
 ## [0.10.0]

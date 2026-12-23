@@ -1,7 +1,11 @@
 #include "pingCommand.h"
 #include "../core/chatCommand.h"
+#include "../core/cleanFpu.h"
 #include "../core/frameTick.h"
 #include "../core/maintChannel.h"
+#include "../core/screens.h"
+#include "../core/steamLobby.h"
+#include "handshake.h"
 #include <cstdint>
 #include <cstring>
 
@@ -11,6 +15,9 @@ static const int PING_MSG_LEN = 6; // FF <id> + 4-byte token
 static const uint32_t COLLECT_TIMEOUT_MS = 1500;
 static const uint32_t MAX_PLAUSIBLE_RTT_MS = 10000;
 static const uint32_t REPLY_MIN_INTERVAL_MS = 200; // per-peer cap on how often we answer
+
+static const uint32_t LOBBY_INTERVAL_MS = 2000; // the stock keepalive's own period
+static const uint32_t LOBBY_STALE_MS = 10000; // no answer for this long: no number
 
 struct PeerPing {
     MaintPeer peer;
@@ -23,6 +30,17 @@ static PeerPing s_peers[MAINT_MAX_PEERS];
 static int s_peerCount = 0;
 static bool s_pending = false;
 static uint32_t s_roundStartMs = 0;
+
+struct LobbyPing {
+    uint64_t steamId;
+    uint32_t ms;
+    uint32_t answeredMs;
+    bool answered;
+};
+
+static LobbyPing s_lobby[MAINT_MAX_PEERS];
+static int s_lobbyCount = 0;
+static uint32_t s_lobbySentMs = 0;
 
 static void appendChars(wchar_t *buf, int cap, int *len, const wchar_t *text, int count) {
     for (int i = 0; i < count && *len < cap - 1; ++i) {
@@ -130,6 +148,104 @@ static void reportRound() {
     }
 }
 
+static LobbyPing *findLobbyPing(uint64_t steamId) {
+    for (int i = 0; i < s_lobbyCount; ++i) {
+        if (s_lobby[i].steamId == steamId) {
+            return &s_lobby[i];
+        }
+    }
+
+    return nullptr;
+}
+
+// Only to players whose patch version we have read: a stock client writes a log
+// line for every message id it does not know, and this runs on a timer.
+static void startLobbyRound() {
+    LobbyPlayer players[LOBBY_MAX_MEMBERS];
+    MaintPeer peers[MAINT_MAX_PEERS];
+    LobbyPing next[MAINT_MAX_PEERS];
+    int playerCount = handshakePlayers(players, LOBBY_MAX_MEMBERS);
+    int peerCount = maintPeers(peers, MAINT_MAX_PEERS);
+    int count = 0;
+
+    for (int i = 0; i < peerCount; ++i) {
+        bool patched = false;
+
+        for (int p = 0; p < playerCount; ++p) {
+            if (players[p].steamId == peers[i].steamId && players[p].state == PATCH_FOUND) {
+                patched = true;
+                break;
+            }
+        }
+
+        if (!patched) {
+            continue;
+        }
+
+        const LobbyPing *known = findLobbyPing(peers[i].steamId);
+
+        next[count] = {peers[i].steamId, 0, 0, false};
+
+        if (known) {
+            next[count] = *known;
+        }
+
+        ++count;
+    }
+
+    s_lobbyCount = 0;
+    memcpy(s_lobby, next, count * sizeof(LobbyPing));
+    s_lobbyCount = count;
+    s_lobbySentMs = maintNowMs();
+
+    for (int i = 0; i < count; ++i) {
+        MaintOnlineId id = {s_lobby[i].steamId, 1};
+        maintSend(&id, MAINT_PING_REQUEST, &s_lobbySentMs, sizeof(s_lobbySentMs));
+    }
+}
+
+static void lobbyPingTick() {
+    if (!lobbyScreenUp()) {
+        s_lobbyCount = 0;
+        s_lobbySentMs = 0;
+        return;
+    }
+
+    if (s_lobbySentMs == 0 || maintNowMs() - s_lobbySentMs >= LOBBY_INTERVAL_MS) {
+        cleanFpu(startLobbyRound);
+    }
+}
+
+// A single reply can be a frame or two late on either side, so ease towards it.
+static void lobbyReply(uint64_t from, uint32_t rtt, uint32_t now) {
+    LobbyPing *ping = findLobbyPing(from);
+
+    if (!ping) {
+        return;
+    }
+
+    if (ping->answered && now - ping->answeredMs < LOBBY_STALE_MS) {
+        ping->ms = (ping->ms * 3 + rtt + 2) / 4;
+    } else {
+        ping->ms = rtt;
+    }
+
+    ping->answered = true;
+    ping->answeredMs = now;
+}
+
+bool pingLobbyMs(uint64_t steamId, uint32_t *ms) {
+    const LobbyPing *ping = findLobbyPing(steamId);
+
+    if (!ping || !ping->answered || maintNowMs() - ping->answeredMs >= LOBBY_STALE_MS) {
+        return false;
+    }
+
+    *ms = ping->ms;
+
+    return true;
+}
+
 // Runs on the thread that reads P2P packets. Everything here treats the packet as
 // hostile: fixed length, exact match, no loops over payload, no allocation, and a
 // per-peer cap on how often we will answer.
@@ -171,16 +287,20 @@ static bool pingMaintMessage(const MaintOnlineId *sender, const uint8_t *msg, in
         return true;
     }
 
-    if (s_pending) {
-        uint32_t rtt = now - token;
+    uint32_t rtt = now - token;
 
-        if (rtt <= MAX_PLAUSIBLE_RTT_MS) {
-            for (int i = 0; i < s_peerCount; ++i) {
-                if (s_peers[i].peer.steamId == from && !s_peers[i].replied) {
-                    s_peers[i].replied = true;
-                    s_peers[i].replyMs = rtt;
-                    break;
-                }
+    if (rtt > MAX_PLAUSIBLE_RTT_MS) {
+        return true;
+    }
+
+    lobbyReply(from, rtt, now);
+
+    if (s_pending) {
+        for (int i = 0; i < s_peerCount; ++i) {
+            if (s_peers[i].peer.steamId == from && !s_peers[i].replied) {
+                s_peers[i].replied = true;
+                s_peers[i].replyMs = rtt;
+                break;
             }
         }
     }
@@ -190,6 +310,8 @@ static bool pingMaintMessage(const MaintOnlineId *sender, const uint8_t *msg, in
 
 static void pingTick() {
     bool complete = true;
+
+    lobbyPingTick();
 
     if (!s_pending) {
         return;

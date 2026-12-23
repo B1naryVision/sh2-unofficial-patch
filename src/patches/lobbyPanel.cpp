@@ -9,6 +9,7 @@
 #include "../core/steamLobby.h"
 #include "handshake.h"
 #include "matchRules.h"
+#include "pingCommand.h"
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -42,6 +43,8 @@ static const char *STATUS_ALL = "Everyone has the patch";
 static const char *STATUS_SOME = "Vanilla rules only - not everyone has it";
 static const char *STATUS_SINGLE = "Single player - every fix is on";
 static const char *HOST_TAG = "host";
+static const char *PING_NONE = "n/a";
+static const char *PING_WIDEST = "999 ms"; // reserved, so a changing ping never resizes the panel
 static const char *RULES_HEAD = "Match rules";
 static const char *RULE_ON = "on";
 static const char *RULE_FIX_ON = "on (fix)";
@@ -58,6 +61,7 @@ enum Status { STATUS_WAITING, STATUS_EVERYONE, STATUS_NOT_EVERYONE, STATUS_SINGL
 struct Content {
     int count;
     LobbyPlayer players[LOBBY_MAX_MEMBERS];
+    int pings[LOBBY_MAX_MEMBERS]; // ms, or -1 when there is no measurement
     Status status;
     int ruleCount;
     MatchRuleView rules[MAX_RULES];
@@ -82,6 +86,7 @@ struct Layout {
     int buttonPad;
     int nameX;
     int versionX;
+    int pingX;
     int hostX;
 };
 
@@ -115,6 +120,16 @@ static void versionText(const LobbyPlayer &p, char *buf, int cap) {
         snprintf(buf, cap, "unknown");
     } else {
         snprintf(buf, cap, "0.7 or older");
+    }
+}
+
+static void pingText(const LobbyPlayer &p, int ping, char *buf, int cap) {
+    if (p.isLocal) {
+        buf[0] = 0;
+    } else if (ping < 0) {
+        snprintf(buf, cap, "%s", PING_NONE);
+    } else {
+        snprintf(buf, cap, "%d ms", ping);
     }
 }
 
@@ -179,6 +194,14 @@ static void readContent(Content &c) {
     }
 
     for (int i = 0; i < c.count; ++i) {
+        uint32_t ms = 0;
+
+        c.pings[i] = -1;
+
+        if (pingLobbyMs(c.players[i].steamId, &ms)) {
+            c.pings[i] = (int)ms;
+        }
+
         if (c.players[i].isLocal && c.players[i].isOwner) {
             c.localIsHost = true;
         }
@@ -224,6 +247,7 @@ static void buildLayout() {
     int gap = overlayScaleBy(D_COL_GAP, scale);
     int nameW = 0;
     int versionW = 0;
+    int pingW = asciiWidth(dc, PING_WIDEST);
     int hostW = asciiWidth(dc, HOST_TAG);
     int textW = asciiWidth(dc, statusText(s_content.status));
     int titleW = 0;
@@ -233,6 +257,7 @@ static void buildLayout() {
     int panelW = 0;
     int panelH = 0;
     char version[40];
+    char ping[16];
 
     for (int i = 0; i < s_content.count; ++i) {
         const LobbyPlayer &p = s_content.players[i];
@@ -245,6 +270,8 @@ static void buildLayout() {
 
         versionText(p, version, sizeof(version));
         versionW = maxInt(versionW, asciiWidth(dc, version));
+        pingText(p, s_content.pings[i], ping, sizeof(ping));
+        pingW = maxInt(pingW, asciiWidth(dc, ping));
     }
 
     for (int i = 0; i < s_content.ruleCount; ++i) {
@@ -270,7 +297,8 @@ static void buildLayout() {
         s_layout.rowsTop + s_content.count * s_layout.rowH + overlayScaleBy(6, scale);
     s_layout.nameX = margin;
     s_layout.versionX = s_layout.nameX + nameW + gap;
-    s_layout.hostX = s_layout.versionX + versionW + gap;
+    s_layout.pingX = s_layout.versionX + versionW + gap;
+    s_layout.hostX = s_layout.pingX + pingW + gap;
     s_layout.dividerY = s_layout.statusY + s_layout.lineH + overlayScaleBy(4, scale);
     s_layout.rulesHeadY =
         s_layout.dividerY + overlaySkinDividerHeight(scale) + overlayScaleBy(2, scale);
@@ -310,6 +338,7 @@ static void buildLayout() {
 
 static void paintPanel(HDC dc) {
     char version[40];
+    char ping[16];
     int margin = s_layout.nameX;
 
     overlaySkinPanel(dc, s_panel.w, s_panel.h, SKIN_FRAME_ORNATE, s_content.scale);
@@ -336,6 +365,8 @@ static void paintPanel(HDC dc) {
 
         versionText(p, version, sizeof(version));
         overlayPanelText(dc, s_layout.versionX, y, version, versionColor);
+        pingText(p, s_content.pings[i], ping, sizeof(ping));
+        overlayPanelText(dc, s_layout.pingX, y, ping, THEME_DIM);
 
         if (p.isOwner) {
             overlayPanelText(dc, s_layout.hostX, y, HOST_TAG, THEME_DIM);

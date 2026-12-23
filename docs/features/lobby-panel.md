@@ -16,15 +16,21 @@ player, their patch version and who is hosting, with one status line underneath:
 
 ```text
  Unofficial Patch
- Halli        0.8.0          host
- TheSettler   0.7 or older
+ Halli        0.11.0                  host
+ Ann          0.11.0         48 ms
+ TheSettler   0.7 or older   n/a
  Vanilla rules only - not everyone has it
 ```
 
 It answers "can we use patch-only rules in this match?" before anyone presses Start, which
 `!ver` cannot: in-game chat does not exist in the lobby (see
 [patch-handshake.md](patch-handshake.md)). The data is the handshake's lobby snapshot; the
-panel adds no network traffic of its own.
+only traffic the panel adds is the ping.
+
+The third column is the [ping](ping-command.md#in-the-lobby-panel) from this computer to each
+player, updated about every two seconds. It is blank for ourselves and `n/a` for players without
+the patch, which cannot answer. Its width is reserved for three digits so the panel does not
+resize as the numbers change.
 
 The toggle key is polled on the frame tick, the same way as the stop-troops hotkey. Hiding
 the panel lasts until the game is restarted.
@@ -139,5 +145,5 @@ panel here does.
 ## Multiplayer Compatibility
 
 **Safe for version mismatch.** The panel draws on the local screen only, reads data the
-handshake already published, and touches no simulation or lobby state. Players without the
+handshake already published, pings only players who have the patch, and touches no simulation or lobby state. Players without the
 patch are unaffected.

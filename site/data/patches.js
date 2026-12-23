@@ -382,7 +382,8 @@ const HISTORY = [
   { v:"next", date:"", items:[
     "A notice names the player a frozen multiplayer match is waiting for",
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
-    "Recording a multiplayer match no longer disturbs it, which could have put it out of sync"
+    "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",
+    "The lobby panel shows your ping to each player before the match starts"
   ]},
   { v:"0.10.0", date:"", items:[
     "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",
