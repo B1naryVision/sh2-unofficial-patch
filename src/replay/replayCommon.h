@@ -36,6 +36,18 @@ bool replayFlyStateView(const ReplayFlyField **entries, uint32_t *count);
 // Game thread; the FlyMgr slot vector {begin, count}, false if unreadable.
 bool replayFlySlots(const uintptr_t **slots, uint32_t *count);
 
+// Exact path progress at the checkpoint (ReplayPathEntry, replayFormat.h). The
+// save file rounds it, and the live match must not be rounded with it, so the
+// two differ. Captured in the same frame as the checkpoint save; the player
+// writes the values back at its epoch.
+static const uint32_t ACTOR_ID_OFF = 0x154;
+static const uint32_t ACTOR_PATH_OFF = 0xdc;
+void replayCapturePathState();
+// False when nothing was captured (count 0 is a valid capture).
+bool replayPathStateView(const ReplayPathEntry **entries, uint32_t *count);
+// Game thread; the ActorMgr slot vector {begin, count}, false if unreadable.
+bool replayActorSlots(const uintptr_t **slots, uint32_t *count);
+
 // Commands in the NetGameMgr lockstep job queues (RVA 0x17e6a30), excluding
 // EndJobChore markers: the local queue (ring of 0x18-byte job entries
 // {vector begin, end, ..} at +0x10..+0x14, cursor +0x18, count +0x20) plus

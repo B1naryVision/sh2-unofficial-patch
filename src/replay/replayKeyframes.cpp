@@ -250,24 +250,6 @@ static void restoreTunnels(const std::vector<TunnelFlag> &in) {
 
 static inline uintptr_t &word(uintptr_t address) { return *reinterpret_cast<uintptr_t *>(address); }
 
-static bool actorSlots(const uintptr_t **slots, uint32_t *count) {
-    const uintptr_t header = exeBase() + ACTOR_MGR_RVA + 8;
-
-    if (!observerReadable(header, 8)) {
-        return false;
-    }
-
-    const uintptr_t begin = *(const uint32_t *)header, end = *(const uint32_t *)(header + 4);
-
-    if (end < begin || (end - begin) % 4 || (end - begin) / 4 > 65536) {
-        return false;
-    }
-
-    *count = (uint32_t)((end - begin) / 4);
-    *slots = (const uintptr_t *)begin;
-    return !*count || observerReadable(begin, *count * 4);
-}
-
 static uintptr_t actorAt(const uintptr_t *slots, uint32_t i) {
     const uintptr_t a = slots[i];
 
@@ -321,7 +303,7 @@ static void saveChains(std::vector<uint32_t> &out) {
     s_dbgChainsForeign = 0;
 #endif
 
-    if (!actorSlots(&slots, &count)) {
+    if (!replayActorSlots(&slots, &count)) {
         return;
     }
 
@@ -412,7 +394,7 @@ static void restoreChains(const std::vector<uint32_t> &in) {
     s_dbgChainsSkipped = 0;
 #endif
 
-    if (in.empty() || !actorSlots(&slots, &count)) {
+    if (in.empty() || !replayActorSlots(&slots, &count)) {
         return;
     }
 
@@ -496,7 +478,7 @@ static void saveSoundTimers(std::vector<ActorWord> &out) {
     const uint32_t vt = (uint32_t)(exeBase() + MOTHER_VTABLE_RVA);
     out.clear();
 
-    if (!actorSlots(&slots, &count)) {
+    if (!replayActorSlots(&slots, &count)) {
         return;
     }
 
@@ -514,7 +496,7 @@ static void restoreSoundTimers(const std::vector<ActorWord> &in) {
     uint32_t count = 0;
     const uint32_t vt = (uint32_t)(exeBase() + MOTHER_VTABLE_RVA);
 
-    if (in.empty() || !actorSlots(&slots, &count)) {
+    if (in.empty() || !replayActorSlots(&slots, &count)) {
         return;
     }
 
@@ -928,7 +910,9 @@ static bool capture(uint32_t job) {
 
     uint32_t handles = 0;
 
-    if (!keyframeSaveBegin(&kf.rawPath)) {
+    kf.rawPath = keyframeSerialRawPath();
+
+    if (!keyframeSaveBegin(kf.rawPath)) {
         return false;
     }
 
@@ -1087,6 +1071,7 @@ bool replayKeyframeRestore(uint32_t keyframeJob, bool *loaded) {
     // Applied by the player at the epoch, as the checkpoint's are.
     replayPlayerClearTileOrder();
     replayPlayerClearFlyState();
+    replayPlayerClearPathState(); // a keyframe file holds the raw values itself
 
     if (!kf.tile.empty()) {
         replayPlayerLoadTileOrderBytes(kf.tile.data(), (uint32_t)kf.tile.size());

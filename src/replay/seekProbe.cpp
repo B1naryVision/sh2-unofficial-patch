@@ -1121,9 +1121,9 @@ static void saveKeyframe(bool keyframeMode) {
     const uint32_t iter1Before = readCursor(ITER1_CURSOR_OFF);
     const bool diffing = diffBegin();
 
-    bool raw = false;
+    const bool raw = keyframeMode && keyframeSerialRawPath();
 
-    if (keyframeMode && !keyframeSaveBegin(&raw)) {
+    if (keyframeMode && !keyframeSaveBegin(raw)) {
         logLine("SAVE refused: keyframe mode is not available");
         diffAbandon();
         return;

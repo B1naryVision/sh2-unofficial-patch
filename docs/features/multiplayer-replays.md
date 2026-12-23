@@ -168,6 +168,7 @@ Little-endian, packed. A 144-byte header (`ReplayBundleHeader` in
 | `TILE` | The order of each tile and region occupancy list at the checkpoint. |
 | `EXOR` | Per-job execution-order plans, for jobs where a player's command ran before an autonomous one. |
 | `FLYS` | Damage values of projectiles in flight at the checkpoint. |
+| `PATH` | Exact path progress of every actor whose value the save file rounds: `{handle id, float bits}`. Present but empty when there were none. |
 
 The header records the format version, a 64-bit hash of the checkpoint save,
 a hash of the whole body, the executable's image size and timestamp, the epoch
@@ -195,6 +196,7 @@ state. What it does not carry is captured on the checkpoint frame:
 | Iterator-0 cursor either side of the save | header `reserved[0]`, flag `0x40` | playback epoch |
 | Occupancy-list order | `TILE` | playback epoch |
 | Projectile damage in flight | `FLYS` | playback epoch |
+| Exact path progress (`actor+0xdc`) | `PATH` | playback epoch |
 | Monastery prayer-stage clocks | `PRNG` footer (`MCLK`) | playback epoch |
 
 `reserved[2]` is the [match rules](match-rules.md) word exactly as it is on the
@@ -246,7 +248,9 @@ player then injects only registered `*Chore` classes that are not lobby or
 session machinery (`StartGameChore`, `UpdateGameDescriptionChore`,
 `GameReadyChore`, `EndJobChore`, the peer and invite classes), checked by name
 (`choreCodecIsInjectable`). `FLYS` writes only the three known
-(class, offset) pairs; tile relinking checks live chain membership first.
+(class, offset) pairs; tile relinking checks live chain membership first. `PATH`
+writes only `actor+0xdc`, only where the actor's id (`+0x154`) matches and the
+load left exactly the whole number that value is saved as.
 
 ---
 
@@ -282,6 +286,25 @@ exactly as the live one did. Most of the replay code exists to make that true.
    with buildings placed in jobs 1-3), and every later `DeleteBuildingChore`
    misses, since it names its target by handle (slot plus the match-wide serial
    at `BuildingMgr+4`).
+   #### What the checkpoint save must not change
+
+   The stock save writes back to the live world as it serializes: it truncates
+   every actor's path progress (`+0xdc`) to a whole number and zeroes the id of
+   every handle that no longer resolves ([replay-seeking.md](replay-seeking.md)).
+   In a live match that happens on the recording client alone, which changes
+   where its units are and so can desync it. Up to v0.10.0 the recorder let it
+   happen, on the reasoning that the replay starts from the same rounded values.
+   That holds for the replay and not for the other players.
+
+   The save now runs between `keyframeSaveBegin(false)` and `keyframeSaveEnd`
+   (`keyframeSerial.cpp`), which put the path progress and the handles' cached
+   pointers back, and keep dead ids from being zeroed at all. The file stays an
+   ordinary save with whole numbers, so it loads without its sidecar, and the
+   exact values go in `PATH`. If those hooks are not installed, nothing is
+   recorded. A handle is put back only if it still holds what the save left
+   there, so an object freed during the save is never written to.
+
+   The size of `PATH` says how many units the old save would have moved.
 2. **Command log.** A hook on the game's command admission records every
    command - human, remote, AI and system - with its job, its order within the
    job, where it came from, and the payload in the game's own wire encoding
@@ -580,6 +603,12 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
     iterator-0 cursor in `reserved[0]` differs between its low half (before
     the save) and high half (after), the save drew from it, and that would be
     a desync against every peer.
+  - Up to v0.10.0 the checkpoint wrote to the live match (see
+    [What the checkpoint save must not change](#what-the-checkpoint-save-must-not-change)).
+    Fixed in 0.11.0, not yet confirmed in a live match.
+- **v0.10.0 and older ignore the `PATH` section**, so a 0.11.0 recording played
+  there starts with rounded path progress and may drift. Nothing tells the
+  viewer.
 - The checkpoint save is blocking disk I/O on the game thread. In lockstep
   every peer waits for the slowest client, so a slow disk is a short hitch for
   the whole match. It has not been measured yet. (The periodic sidecar writes

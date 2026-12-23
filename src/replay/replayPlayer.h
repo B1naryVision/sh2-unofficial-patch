@@ -118,6 +118,11 @@ void replayPlayerClearTileOrder();
 bool replayPlayerLoadFlyStateBytes(const void *data, uint32_t bytes);
 void replayPlayerClearFlyState();
 
+// Exact path progress (sidecar PATH section), written back once at the playback
+// epoch over the whole numbers the checkpoint load gives.
+bool replayPlayerLoadPathStateBytes(const void *data, uint32_t bytes);
+void replayPlayerClearPathState();
+
 // RandomIter #0 cursor at the checkpoint, written back once at the playback
 // epoch. LoadGame draws it where the live save did not (Hovel vt+0xc, see
 // replayPlayer.cpp). 0xffffffff = nothing recorded, leave it.

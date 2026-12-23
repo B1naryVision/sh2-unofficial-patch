@@ -407,6 +407,49 @@ static void applyFlyState() {
     s_flyFieldCount = 0; // once per load
 }
 
+// --- Path progress (PATH) ----------------------------------------------------
+static ReplayPathEntry s_pathEntries[REPLAY_PATH_MAX];
+static uint32_t s_pathEntryCount = 0; // pending until the epoch applies them
+
+bool replayPlayerLoadPathStateBytes(const void *data, uint32_t bytes) {
+    replayPlayerClearPathState();
+    const uint32_t count = replayValidatePathState(data, bytes);
+
+    if (count == REPLAY_FORMAT_REFUSED) {
+        return false;
+    }
+
+    memcpy(s_pathEntries, (const uint8_t *)data + 12, count * sizeof(ReplayPathEntry));
+    s_pathEntryCount = count;
+    return true;
+}
+
+void replayPlayerClearPathState() { s_pathEntryCount = 0; }
+
+// Only where the load left exactly the whole number this value is saved as, so
+// an entry can add the lost fraction and nothing else.
+static void applyPathState() {
+    const uintptr_t *slots = nullptr;
+    uint32_t count = 0;
+    const bool haveSlots = s_pathEntryCount && replayActorSlots(&slots, &count);
+
+    for (uint32_t i = 0; i < s_pathEntryCount; ++i) {
+        const ReplayPathEntry &e = s_pathEntries[i];
+        const uint32_t slot = e.id & 0xffff;
+        const uintptr_t actor = haveSlots && slot < count ? slots[slot] : 0;
+        uint32_t saved = 0;
+
+        if (!actor || word(actor + ACTOR_ID_OFF) != e.id || !replayPathRounded(e.value, &saved) ||
+            word(actor + ACTOR_PATH_OFF) != saved) {
+            continue;
+        }
+
+        *(uint32_t *)(actor + ACTOR_PATH_OFF) = e.value;
+    }
+
+    s_pathEntryCount = 0; // once per load
+}
+
 // --- RandomIter #0 at the checkpoint -----------------------------------------
 // The stock load re-runs Hovel vt+0xc (FUN_00480b80, vtable VA 0x9a00ac) for
 // every Hovel, and each call draws iterator 0 (`rand % 6` into +0xec). The live
@@ -654,6 +697,7 @@ static void advanceEpochState() {
     // Before the first simulation update of the match can move anyone.
     applyTileOrder();
     applyFlyState();
+    applyPathState();
     applyIter0AtSave();
     spectatorGuardSetActive(1);
     s_state = PLAYER_PLAYING;

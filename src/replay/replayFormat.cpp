@@ -240,6 +240,60 @@ uint32_t replayValidateFlyState(const void *data, uint32_t bytes) {
     return header[2];
 }
 
+bool replayPathRounded(uint32_t bits, uint32_t *saved) {
+    static const uint32_t EXPONENT_ONE = 127; // of 1.0
+    static const uint32_t FRACTION_BITS = 23;
+    const uint32_t exponent = bits >> FRACTION_BITS; // sign included: negative is >= 256
+
+    if (bits == 0 || exponent >= EXPONENT_ONE + 32) {
+        return false;
+    }
+
+    if (exponent < EXPONENT_ONE) {
+        *saved = 0;
+        return true;
+    }
+
+    const uint32_t wholeBits = exponent - EXPONENT_ONE;
+
+    if (wholeBits >= FRACTION_BITS) {
+        return false;
+    }
+
+    const uint32_t fraction = (1u << (FRACTION_BITS - wholeBits)) - 1;
+    *saved = bits & ~fraction;
+    return (bits & fraction) != 0;
+}
+
+uint32_t replayValidatePathState(const void *data, uint32_t bytes) {
+    uint32_t header[3] = {};
+
+    if (!data || bytes < sizeof(header)) {
+        return REPLAY_FORMAT_REFUSED;
+    }
+
+    memcpy(header, data, sizeof(header));
+
+    if (header[0] != REPLAY_PATH_MAGIC || header[1] != 1 || header[2] > REPLAY_PATH_MAX ||
+        bytes - sizeof(header) != header[2] * sizeof(ReplayPathEntry)) {
+        return REPLAY_FORMAT_REFUSED;
+    }
+
+    const uint8_t *entries = (const uint8_t *)data + sizeof(header);
+
+    for (uint32_t i = 0; i < header[2]; ++i) {
+        ReplayPathEntry e;
+        memcpy(&e, entries + i * sizeof(e), sizeof(e));
+        uint32_t saved = 0;
+
+        if (!replayPathRounded(e.value, &saved)) {
+            return REPLAY_FORMAT_REFUSED;
+        }
+    }
+
+    return header[2];
+}
+
 bool replayValidatePrng(
     const void *data, uint32_t bytes, uint32_t maxEntries, ReplayPrngLayout *out
 ) {

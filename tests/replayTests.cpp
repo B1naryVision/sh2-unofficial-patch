@@ -507,6 +507,66 @@ static void testFlyState() {
     CHECK(replayValidateFlyState(v.data(), (uint32_t)v.size()) == REPLAY_FORMAT_REFUSED);
 }
 
+static uint32_t floatBits(float f) {
+    uint32_t bits = 0;
+    memcpy(&bits, &f, sizeof(bits));
+    return bits;
+}
+
+static std::vector<uint8_t> pathState(std::vector<uint32_t> values) {
+    std::vector<uint8_t> v;
+    putWord(v, REPLAY_PATH_MAGIC);
+    putWord(v, 1);
+    putWord(v, (uint32_t)values.size());
+
+    for (uint32_t value : values) {
+        ReplayPathEntry e = {0x00070002u, value};
+        put(v, e);
+    }
+
+    return v;
+}
+
+static void testPathState() {
+    uint32_t saved = 0;
+
+    // Against the stock round trip itself: truncate, store, read back.
+    for (uint32_t bits = 0; bits < 0x4f800000u; bits += 977) {
+        float f = 0;
+        memcpy(&f, &bits, sizeof(f));
+        const uint32_t stock = floatBits((float)(uint32_t)f);
+        saved = bits;
+        const bool rounded = replayPathRounded(bits, &saved);
+
+        if (rounded != (stock != bits) || saved != stock) {
+            CHECK(!"replayPathRounded differs from the stock round trip");
+            break;
+        }
+    }
+
+    CHECK(replayPathRounded(floatBits(6.55f), &saved) && saved == floatBits(6.0f));
+    CHECK(replayPathRounded(floatBits(0.9f), &saved) && saved == 0);
+    CHECK(!replayPathRounded(floatBits(4.0f), &saved));
+    CHECK(!replayPathRounded(0, &saved));
+    CHECK(!replayPathRounded(floatBits(-1.5f), &saved));
+    CHECK(!replayPathRounded(0x7fc00000u, &saved)); // NaN
+    CHECK(!replayPathRounded(0x7f800000u, &saved)); // infinity
+    CHECK(!replayPathRounded(0x4f800000u, &saved)); // 2^32
+
+    std::vector<uint8_t> v = pathState({floatBits(6.55f), floatBits(0.9f)});
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == 2);
+    v.pop_back();
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == REPLAY_FORMAT_REFUSED);
+    v = pathState({floatBits(6.55f), floatBits(3.0f)}); // nothing to restore
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == REPLAY_FORMAT_REFUSED);
+    v = pathState({0x7fc00000u});
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == REPLAY_FORMAT_REFUSED);
+    v = pathState({});
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == 0);
+    v = pathState(std::vector<uint32_t>(REPLAY_PATH_MAX + 1, floatBits(0.5f)));
+    CHECK(replayValidatePathState(v.data(), (uint32_t)v.size()) == REPLAY_FORMAT_REFUSED);
+}
+
 static std::vector<uint8_t> prngImage(uint32_t version, uint32_t entries, uint32_t clocks) {
     ReplayPrngFileHeader h = {};
     memcpy(h.magic, "SH2RPRN", 8);
@@ -616,7 +676,7 @@ static void testPrng() {
 // nothing crashes or hangs. Each image is copied to an exact-size heap block so
 // a read one byte past the end is caught.
 static void fuzzValidators() {
-    static const char *const TAGS[] = {"CMDS", "TILE", "EXOR", "FLYS", "PRNG", "PRNG"};
+    static const char *const TAGS[] = {"CMDS", "TILE", "EXOR", "FLYS", "PATH", "PRNG", "PRNG"};
     std::vector<uint8_t> exor;
     putWord(exor, REPLAY_EXOR_MAGIC);
     putWord(exor, 1);
@@ -624,14 +684,13 @@ static void fuzzValidators() {
     putWord(exor, 3);
     putWord(exor, 1);
     putWord(exor, 9);
-    const std::vector<std::vector<uint8_t>> seeds = {
-        commandLog(5, 40),
-        tileOrder({{0, 2, 7, 9}, {1, 2, 1, 2}}),
-        exor,
-        flyState(2, 0x5a8f34, 0xcc),
-        prngImage(4, 6, 3),
-        prngImage(5, 6, 3)
-    };
+    const std::vector<std::vector<uint8_t>> seeds = {commandLog(5, 40),
+                                                     tileOrder({{0, 2, 7, 9}, {1, 2, 1, 2}}),
+                                                     exor,
+                                                     flyState(2, 0x5a8f34, 0xcc),
+                                                     pathState({floatBits(6.55f), floatBits(0.9f)}),
+                                                     prngImage(4, 6, 3),
+                                                     prngImage(5, 6, 3)};
     const std::vector<uint8_t> file = bundle(seeds, TAGS);
     uint32_t rng = 12345;
 
@@ -663,6 +722,7 @@ static void fuzzValidators() {
         replayValidateTileOrder(exact, n, &count);
         replayValidateExecOrder(exact, n, &count);
         replayValidateFlyState(exact, n);
+        replayValidatePathState(exact, n);
         replayValidatePrng(exact, n, REPLAY_PRNG_CAPACITY, &pl);
 
         if (n >= sizeof(ReplayBundleHeader)) {
@@ -1159,6 +1219,7 @@ int main() {
     testTileOrder();
     testExecOrder();
     testFlyState();
+    testPathState();
     testPrng();
     fuzzValidators();
     testTitle();

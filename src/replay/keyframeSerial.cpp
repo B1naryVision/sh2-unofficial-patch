@@ -40,13 +40,14 @@ static const ResolverSite RESOLVER_SITES[RESOLVERS] = {
     {0x367e40, PROLOGUE_MOVEDX, sizeof(PROLOGUE_MOVEDX), 6}, // ElementMgr, 0xae5e74
 };
 
-// 1.5 MB, only during a save; a late-match save logs about 8,000.
+// 2 MB, only during a save; a late-match save logs about 8,000.
 static const uint32_t LOG_MAX = 1u << 17;
 
 struct HandleEntry {
     uint32_t address;
     uint32_t cached;
     uint32_t id;
+    uint32_t written; // what the save left in the cached pointer
 };
 
 // Not static: GAS names them from the naked hooks.
@@ -269,6 +270,18 @@ uint32_t keyframeResolveFilter(
     }
 
     const uint32_t cached = *(const uint32_t *)handle;
+    uint32_t answer = result;
+
+    // Does not resolve: anything non-zero skips the id store, so the stale id
+    // is written as the live world holds it. Keep the cached pointer the live
+    // world already had; the log puts it back in any case.
+    if (!answer) {
+        answer = cached;
+    }
+
+    if (!answer) {
+        answer = (uint32_t)(uintptr_t)s_unresolved;
+    }
 
     // A temporary in a serializer's frame is gone by the time the save
     // returns, and putting it back would write into whatever stack is there
@@ -286,28 +299,18 @@ uint32_t keyframeResolveFilter(
         s_log[s_logCount].address = (uint32_t)handle;
         s_log[s_logCount].cached = cached;
         s_log[s_logCount].id = *(const uint32_t *)(handle + 4);
+        s_log[s_logCount].written = answer;
         ++s_logCount;
     }
 
-    if (result) {
-        return result;
-    }
-
-    // Does not resolve: anything non-zero skips the id store, so the stale id
-    // is written as the live world holds it. Keep the cached pointer the live
-    // world already had; the log puts it back in any case.
-    if (cached) {
-        return cached;
-    }
-
-    return (uint32_t)(uintptr_t)s_unresolved;
+    return answer;
 }
 
 void keyframeSerialSetRawPath(bool raw) { s_rawPath = raw; }
 
 bool keyframeSerialRawPath() { return s_rawPath; }
 
-bool keyframeSaveBegin(bool *rawPath) {
+bool keyframeSaveBegin(bool rawPath) {
     if (!s_installed || g_keyframeSaving) {
         return false;
     }
@@ -332,8 +335,7 @@ bool keyframeSaveBegin(bool *rawPath) {
     s_pathCount = 0;
     s_overflow = false;
     s_thread = GetCurrentThreadId();
-    g_keyframePathMode = s_rawPath ? 1 : 2;
-    *rawPath = s_rawPath;
+    g_keyframePathMode = rawPath ? 1 : 2;
     g_keyframeSaving = 1;
     return true;
 }
@@ -351,10 +353,16 @@ bool keyframeSaveEnd(uint32_t *handles) {
     }
 
     // Newest first, so a handle written twice ends on its value before both.
+    // One that no longer holds what the save left there was freed during the
+    // save: writing to it would be writing into someone else's memory. The id
+    // never changed, so the cached pointer is all there is to put back.
     for (uint32_t i = s_logCount; i > 0; --i) {
-        uint32_t *handle = (uint32_t *)(uintptr_t)s_log[i - 1].address;
-        handle[0] = s_log[i - 1].cached;
-        handle[1] = s_log[i - 1].id;
+        const HandleEntry &e = s_log[i - 1];
+        uint32_t *handle = (uint32_t *)(uintptr_t)e.address;
+
+        if (handle[0] == e.written && handle[1] == e.id) {
+            handle[0] = e.cached;
+        }
     }
 
     for (uint32_t i = s_pathCount; i > 0; --i) {

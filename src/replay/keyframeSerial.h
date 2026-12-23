@@ -28,14 +28,18 @@
 void installKeyframeSerial();
 bool keyframeSerialInstalled();
 
-// Game thread, straight around one replayCheckpointSave of a keyframe. Begin
+// Game thread, straight around one replayCheckpointSave. The recorder uses it
+// too: its checkpoint is taken in a live match, where a change made on this
+// client alone is a desync. Begin
 // fails when the hooks are not installed or the handle log cannot be
 // allocated; the save must then not be taken. End puts every logged handle
 // back and returns false when the log overflowed: some live handles then keep
-// the stock save's changes, and the keyframe must be discarded. `handles`
+// the stock save's changes, and the save must be discarded. `handles`
 // receives the number logged.
-// `rawPath` receives how the file holds path progress, which its load needs.
-bool keyframeSaveBegin(bool *rawPath);
+// `rawPath`: the file holds path progress as raw float bits, which its load has
+// to be told. False writes a stock file, whole numbers and all; the live values
+// are put back either way.
+bool keyframeSaveBegin(bool rawPath);
 bool keyframeSaveEnd(uint32_t *handles);
 
 // Game thread, straight around the LoadGame of a keyframe file, with the

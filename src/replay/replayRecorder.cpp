@@ -3,6 +3,7 @@
 #include "../core/exeBase.h"
 #include "../core/observerContext.h"
 #include "choreCodec.h"
+#include "keyframeSerial.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
 #include "replayTrace.h"
@@ -124,6 +125,14 @@ void replayRecorderFrame() {
         return;
     }
 
+    // The stock save rounds every actor's path progress and zeroes dead handles
+    // in the live world as it writes them. Here that world is a live match, and
+    // only this client's copy would change.
+    if (!keyframeSaveBegin(false)) {
+        s_armState = REPLAY_ARM_FAILED;
+        return;
+    }
+
     {
         // SaveGame computes floats, and the frame tick is a mid-function site.
         ObserverFpScope fp;
@@ -132,7 +141,7 @@ void replayRecorderFrame() {
         s_iter0AfterSave = readIter0Cursor();
     }
 
-    if (!saved) {
+    if (!keyframeSaveEnd(nullptr) || !saved) {
         s_armState = REPLAY_ARM_FAILED;
         return;
     }
@@ -144,10 +153,12 @@ void replayRecorderFrame() {
     captureEpochTiming();
     s_recording = true;
     s_armState = REPLAY_ARM_ARMED;
-    // Same frame as the save: the live occupancy-list order and the damage of
-    // every missile in flight, which the checkpoint cannot carry.
+    // Same frame as the save: the live occupancy-list order, the damage of every
+    // missile in flight and the exact path progress, which the checkpoint cannot
+    // carry.
     replayCaptureTileOrder();
     replayCaptureFlyState();
+    replayCapturePathState();
 }
 
 bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayFrames) {

@@ -14,6 +14,11 @@
 - **What the issue was:** In matches with many players, especially across long distances, the game kept stopping for everyone whenever a single message arrived a moment late.
 - **What we changed:** The host can set a lag buffer of 1 to 3 turns in the lobby panel. Everyone's game then sends its orders a little earlier, so a late message has time to arrive. In return, your troops respond about a tenth of a second later for each turn. It is off unless the host picks it, and everyone in the match needs this version of the patch. It cannot help when a player's computer is too slow, or when a connection drops out for longer than that.
 
+### [Fix] - Recording a Match No Longer Disturbs It
+
+- **What the issue was:** With multiplayer replays switched on, saving the start of the replay could shift moving troops very slightly on your computer but not on anyone else's, which could put the match out of sync and send everyone back to the main menu.
+- **What we changed:** Recording now leaves the running match exactly as it was. We have not confirmed that this caused any particular match to go out of sync, so please keep reporting it if it happens. Your older replays still play.
+
 ---
 
 ## [0.10.0]

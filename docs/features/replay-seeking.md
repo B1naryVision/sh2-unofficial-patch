@@ -535,9 +535,11 @@ The `F9` diff of one stock save, `replay-11.14.26-634pm-5n`, 2,556 objects:
 | 4 `Arrow` objects overwritten with the save's path strings | 4 | Freed during the save; not yet explained (see below) |
 | `0x107faf8` in the exe | — | The delay-load import slot `SaveGame` calls (`0x42a327`), resolved on first use. Harmless |
 
-Both named causes are invisible at the recorder's checkpoint: the live match
-carries on from the same rounded values and cleared handles that the loaded
-save starts from. In the middle of a playback, they change a world the
+Both named causes were invisible in replays at the recorder's checkpoint: the
+live match carried on from the same rounded values and cleared handles that the
+loaded save starts from. The other players' matches did not, so since 0.11.0 the
+checkpoint is taken in this mode too, with a stock-format file
+([multiplayer-replays.md](multiplayer-replays.md)). In the middle of a playback, they change a world the
 recording never changed. The rounded path progress alone moves units, so it
 explains the drift. The cleared ids matter to any code that tests an id
 without resolving it (the ballista target at `+0x198` is one such field).

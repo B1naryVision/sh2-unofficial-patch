@@ -223,13 +223,13 @@ bool replayTileOrderView(const uint32_t **words, uint32_t *wordCount, uint32_t *
 // ── Projectile damage ────────────────────────────────────────────────────────
 
 static const uintptr_t FLY_MGR_RVA = 0x6e8800; // tick phase 3: mov ecx,0xae8800; call 0x76a140
-static const uint32_t FLY_SLOTS_MAX = 65536;
+static const uint32_t MANAGER_SLOTS_MAX = 65536; // a handle's slot is 16 bits
 static ReplayFlyField s_fly[REPLAY_FLY_MAX];
 static uint32_t s_flyCount = 0;
 static bool s_flyCaptured = false;
 
-bool replayFlySlots(const uintptr_t **slots, uint32_t *count) {
-    const uintptr_t header = exeBase() + FLY_MGR_RVA + 8;
+static bool managerSlots(uintptr_t managerRva, const uintptr_t **slots, uint32_t *count) {
+    const uintptr_t header = exeBase() + managerRva + 8;
 
     if (!observerReadable(header, 8)) {
         return false;
@@ -237,7 +237,7 @@ bool replayFlySlots(const uintptr_t **slots, uint32_t *count) {
 
     const uintptr_t begin = load32(header), end = load32(header + 4);
 
-    if (end < begin || ((end - begin) & 3u) != 0 || (end - begin) / 4 > FLY_SLOTS_MAX) {
+    if (end < begin || ((end - begin) & 3u) != 0 || (end - begin) / 4 > MANAGER_SLOTS_MAX) {
         return false;
     }
 
@@ -250,6 +250,14 @@ bool replayFlySlots(const uintptr_t **slots, uint32_t *count) {
     *slots = reinterpret_cast<const uintptr_t *>(begin);
     *count = n;
     return true;
+}
+
+bool replayFlySlots(const uintptr_t **slots, uint32_t *count) {
+    return managerSlots(FLY_MGR_RVA, slots, count);
+}
+
+bool replayActorSlots(const uintptr_t **slots, uint32_t *count) {
+    return managerSlots(ACTOR_MGR_RVA, slots, count);
 }
 
 void replayCaptureFlyState() {
@@ -302,6 +310,57 @@ bool replayFlyStateView(const ReplayFlyField **entries, uint32_t *count) {
 
     *entries = s_fly;
     *count = s_flyCount;
+    return true;
+}
+
+// ── Path progress ───────────────────────────────────────────────────────────
+
+static ReplayPathEntry s_path[REPLAY_PATH_MAX];
+static uint32_t s_pathCount = 0;
+static bool s_pathCaptured = false;
+
+void replayCapturePathState() {
+    s_pathCount = 0;
+    s_pathCaptured = false;
+    const uintptr_t *slots = nullptr;
+    uint32_t count = 0;
+
+    if (!replayActorSlots(&slots, &count)) {
+        return;
+    }
+
+    for (uint32_t i = 0; i < count; ++i) {
+        const uintptr_t actor = slots[i];
+
+        if (!actor || !observerReadable(actor, ACTOR_ID_OFF + 4)) {
+            continue;
+        }
+
+        const uint32_t value = load32(actor + ACTOR_PATH_OFF);
+        uint32_t saved = 0;
+
+        if (!replayPathRounded(value, &saved)) {
+            continue;
+        }
+
+        if (s_pathCount == REPLAY_PATH_MAX) {
+            s_pathCount = 0;
+            return; // leave uncaptured rather than keep a partial set
+        }
+
+        s_path[s_pathCount++] = {load32(actor + ACTOR_ID_OFF), value};
+    }
+
+    s_pathCaptured = true;
+}
+
+bool replayPathStateView(const ReplayPathEntry **entries, uint32_t *count) {
+    if (!s_pathCaptured) {
+        return false;
+    }
+
+    *entries = s_path;
+    *count = s_pathCount;
     return true;
 }
 

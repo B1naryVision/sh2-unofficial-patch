@@ -10,6 +10,7 @@
 #include "../patches/endgameStats/killTracker.h"
 #include "../patches/endgameStats/session.h"
 #include "../patches/matchRules.h"
+#include "keyframeSerial.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
 #include "replayFormat.h"
@@ -556,6 +557,9 @@ struct BundleInput {
     const ReplayFlyField *fly;
     uint32_t flyCount;
     bool haveFly;
+    const ReplayPathEntry *path;
+    uint32_t pathCount;
+    bool havePath;
     uint32_t now;
     uint32_t iter0Before, iter0After;
     bool complete;
@@ -577,6 +581,7 @@ static void takeSnapshot(bool complete, uint32_t endReason, BundleInput *in) {
     prngGuardRecordClocks(&in->clocks, &in->clockCount);
     in->haveTile = replayTileOrderView(&in->tile, &in->tileWords, &in->tileLists);
     in->haveFly = replayFlyStateView(&in->fly, &in->flyCount);
+    in->havePath = replayPathStateView(&in->path, &in->pathCount);
     in->now = replayTraceCurrentSimulationTick();
     replayRecorderIter0AtSave(&in->iter0Before, &in->iter0After);
     in->complete = complete;
@@ -813,6 +818,17 @@ static bool writeBundle(const BundleInput &in) {
         writerSection(w, "FLYS", sizeof(fh) + in.flyCount * sizeof(ReplayFlyField));
         writerPut(w, fh, sizeof(fh));
         writerPut(w, in.fly, in.flyCount * sizeof(ReplayFlyField));
+        ++sections;
+    }
+
+    // Written even when empty: its presence says the checkpoint left the live
+    // match alone. Older sidecars have none, and the match they recorded was
+    // rounded along with the file.
+    if (in.havePath) {
+        const uint32_t ph[3] = {REPLAY_PATH_MAGIC, 1, in.pathCount};
+        writerSection(w, "PATH", sizeof(ph) + in.pathCount * sizeof(ReplayPathEntry));
+        writerPut(w, ph, sizeof(ph));
+        writerPut(w, in.path, in.pathCount * sizeof(ReplayPathEntry));
         ++sections;
     }
 
@@ -1060,6 +1076,7 @@ static void clearPlaybackState() {
     replayPlayerClearTileOrder();
     replayPlayerClearExecOrder();
     replayPlayerClearFlyState();
+    replayPlayerClearPathState();
     replayPlayerSetIter0AtSave(0xffffffffu);
 }
 
@@ -1202,6 +1219,12 @@ static bool armReplay(const wchar_t *savePath) {
                 body, h.bodyBytes, h.sectionCount, replayTag("FLYS"), &sec, &secBytes
             )) {
             replayPlayerLoadFlyStateBytes(sec, secBytes);
+        }
+
+        if (replayFindSection(
+                body, h.bodyBytes, h.sectionCount, replayTag("PATH"), &sec, &secBytes
+            )) {
+            replayPlayerLoadPathStateBytes(sec, secBytes);
         }
 
         replayPlayerSetIter0AtSave(
@@ -1515,8 +1538,10 @@ void installReplaySession() {
     uint8_t *site = (uint8_t *)(exeBase() + LOAD_GAME_RVA);
 
     if (memcmp(site, LOAD_GAME_STOCK, sizeof(LOAD_GAME_STOCK)) != 0 || !replayPlayerInstalled() ||
-        !replayTraceInstalled() || !prngGuardInstalled()) {
-        return; // a replay this build could not play is not recorded either
+        !replayTraceInstalled() || !prngGuardInstalled() || !keyframeSerialInstalled()) {
+        // A replay this build could not play is not recorded either, nor one
+        // whose checkpoint would change the live match.
+        return;
     }
 
     if (!registerFrameTick(sessionTick)) {

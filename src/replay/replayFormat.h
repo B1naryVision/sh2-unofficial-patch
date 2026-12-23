@@ -159,6 +159,28 @@ uint32_t replayFlyFieldOffset(uint32_t vtableRva);
 // header or any (class, field) outside replayFlyFieldKnown.
 uint32_t replayValidateFlyState(const void *data, uint32_t bytes);
 
+// PATH: how far each moving actor had got along its path at the checkpoint
+// (GlowWorm::Actor +0xdc, a float). The save file holds it as a whole number,
+// and the live match keeps the exact value. {'PATH', 1, count} + count entries,
+// one per actor whose value the save rounds.
+#pragma pack(push, 1)
+struct ReplayPathEntry {
+    uint32_t id; // the actor's own handle id (+0x154): serial << 16 | slot
+    uint32_t value; // its live bits
+};
+#pragma pack(pop)
+static_assert(sizeof(ReplayPathEntry) == 8, "path entry layout");
+static const uint32_t REPLAY_PATH_MAGIC = 0x48544150u;
+static const uint32_t REPLAY_PATH_MAX = 8192;
+// True when a save rounds this path progress (float bits), with the bits a load
+// of that save gives in `saved`. Integer-only. False for a value the save keeps
+// exactly, and for one that is negative, not finite or 2^32 and up, which no
+// path progress is.
+bool replayPathRounded(uint32_t bits, uint32_t *saved);
+// Returns the entry count (0 is valid), or REPLAY_FORMAT_REFUSED for a bad
+// header or any value replayPathRounded is false for.
+uint32_t replayValidatePathState(const void *data, uint32_t bytes);
+
 // PRNG: a ReplayPrngFileHeader (v2..v5), its entries, v3+ one render-gate byte
 // per entry, v5 one ReplayPrngUpdates per entry (1..8 updates), v4+ a
 // {'MCLK', count} footer and count Monastery clocks. Entries must be strictly
