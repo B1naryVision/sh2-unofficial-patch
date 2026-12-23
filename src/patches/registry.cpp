@@ -22,6 +22,7 @@
 #include "knightCatapultCrash.h"
 #include "lobbyInProgressFilter.h"
 #include "lobbyPanel.h"
+#include "lobbySearchRange.h"
 #include "mapEdgeCrash.h"
 #include "matchRules.h"
 #include "mpAiEnable.h"
@@ -48,6 +49,7 @@ void applyUnofficialPatches() {
     installIntroSkip();
     installMpConnectCompleteCrashFix();
     installLobbyInProgressFilter();
+    installLobbySearchRange();
     installPingCommand();
     installMatchRules();
     installPeaceTime();

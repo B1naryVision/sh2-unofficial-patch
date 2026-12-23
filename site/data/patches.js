@@ -146,6 +146,13 @@ const PATCHES = [
     how:"Only you need the patch. The list is tidied on your own machine, so games hosted by players without the patch are filtered out too."
   },
   {
+    id:"lobby-search-range", cat:"multiplayer", kind:"fix", version:"next", mp:"solo",
+    title:"Hosts missing from the game list",
+    was:"The multiplayer list only showed games hosted in or near your own part of the world, so a player in the US might not see a host in Germany and could only join through a Steam invite.",
+    now:"The list asks for games from everywhere, so distant hosts can show up too. Matches with someone far away can lag more.",
+    how:"Automatic. Only the player looking for a game needs the patch, not the host."
+  },
+  {
     id:"ping-command", cat:"multiplayer", kind:"feature", version:"0.7.0", mp:"partial",
     title:"See who is lagging, with !ping",
     was:"When a game turned choppy there was no way to tell who was struggling, so it came down to guesswork and finger-pointing. The game's own Latency column has never shown anything.",
@@ -383,7 +390,8 @@ const HISTORY = [
     "A notice names the player a frozen multiplayer match is waiting for",
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
     "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",
-    "The lobby panel shows your ping to each player before the match starts"
+    "The lobby panel shows your ping to each player before the match starts",
+    "The multiplayer list now shows hosts from all over the world, not just nearby ones"
   ]},
   { v:"0.10.0", date:"", items:[
     "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",
