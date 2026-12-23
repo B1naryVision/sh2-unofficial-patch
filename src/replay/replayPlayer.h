@@ -99,6 +99,13 @@ bool replayPlayerArmed();
 typedef void (*ReplayJobObserver)(uint32_t relativeJob);
 void replayPlayerSetJobObserver(ReplayJobObserver fn);
 
+// The same pump, once per job while no playback has an epoch (a live match),
+// with the raw lockstep job tick (NetGameMgr+6). Every client of a match sees
+// the same tick at the same job. Same rules as the job observer. Register at
+// install time; up to four, false when full.
+typedef void (*ReplayLiveJobObserver)(uint16_t engineTick);
+bool replayPlayerAddLiveJobObserver(ReplayLiveJobObserver fn);
+
 // Occupancy-list order restore. FUN_007875f0 slows an actor by 0.8 per actor
 // ahead of it in its head-inserted tile list, and a checkpoint load re-links
 // lists in restore order, not live order. Applied once at the playback epoch.

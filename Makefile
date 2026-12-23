@@ -49,6 +49,8 @@ SRCS = src/dllmain.cpp \
        src/patches/lobbyPanel.cpp \
        src/patches/matchRules.cpp \
        src/patches/peaceTime.cpp \
+       src/patches/turnBuffer.cpp \
+       src/patches/turnBufferPlan.cpp \
        src/patches/waitNotice.cpp \
        src/patches/waitNoticeText.cpp \
        src/patches/ballistaAutoFire.cpp \
@@ -85,6 +87,7 @@ SRCS = src/dllmain.cpp \
        src/patches/settingsOverlay.cpp \
        src/replay/choreCodec.cpp \
        src/replay/keyframeSerial.cpp \
+       src/replay/lagProbe.cpp \
        src/replay/prngGuard.cpp \
        src/replay/replayCommon.cpp \
        src/replay/replayFormat.cpp \
@@ -157,7 +160,8 @@ tool-test: $(TOOL_TEST)
 # retimer makes. Not shipped.
 TEST_BIN  = tests/replay-tests
 TEST_SRCS = tests/replayTests.cpp src/replay/replayFormat.cpp src/replay/replayRetime.cpp \
-            src/replay/replayTitle.cpp src/patches/waitNoticeText.cpp
+            src/replay/replayTitle.cpp src/patches/waitNoticeText.cpp \
+            src/patches/turnBufferPlan.cpp
 HOSTCXX   = g++
 
 $(TEST_BIN): $(TEST_SRCS) $(HDRS) tests/host/windows.h

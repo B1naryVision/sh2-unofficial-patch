@@ -9,6 +9,11 @@
 - **What the issue was:** When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said "Waiting for players..." without saying who.
 - **What we changed:** If the match stands still for more than a second, a small panel at the top of the screen names the player it is waiting for and how long it has been, and says when the game will drop them if nothing is arriving from them. If nobody at all is answering, it tells you to check your own connection. It does not make the wait shorter. Only you need the patch, and you can switch it off in the settings panel.
 
+### [Feature] - Lag Buffer for Multiplayer Matches
+
+- **What the issue was:** In matches with many players, especially across long distances, the game kept stopping for everyone whenever a single message arrived a moment late.
+- **What we changed:** The host can set a lag buffer of 1 to 3 turns in the lobby panel. Everyone's game then sends its orders a little earlier, so a late message has time to arrive. In return, your troops respond about a tenth of a second later for each turn. It is off unless the host picks it, and everyone in the match needs this version of the patch. It cannot help when a player's computer is too slow, or when a connection drops out for longer than that.
+
 ---
 
 ## [0.10.0]

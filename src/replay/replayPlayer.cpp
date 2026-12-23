@@ -742,8 +742,22 @@ static void replayPlayerSimulationTick() {
 }
 
 static ReplayJobObserver s_jobObserver = nullptr;
+static const int LIVE_JOB_OBSERVERS_MAX = 4;
+static ReplayLiveJobObserver s_liveJobObservers[LIVE_JOB_OBSERVERS_MAX];
+static int s_liveJobObserverCount = 0;
+static volatile const uint16_t *s_liveJobTick = nullptr; // NetGameMgr+6
 
 void replayPlayerSetJobObserver(ReplayJobObserver fn) { s_jobObserver = fn; }
+
+bool replayPlayerAddLiveJobObserver(ReplayLiveJobObserver fn) {
+    if (!fn || s_liveJobObserverCount >= LIVE_JOB_OBSERVERS_MAX) {
+        return false;
+    }
+
+    s_liveJobObservers[s_liveJobObserverCount] = fn;
+    ++s_liveJobObserverCount;
+    return true;
+}
 
 extern "C" void replayPlayerPump() {
     const bool running = (s_state == PLAYER_PLAYING || s_state == PLAYER_DONE) && s_playbackEpoch;
@@ -757,6 +771,14 @@ extern "C" void replayPlayerPump() {
     // same job whatever the frame pacing was.
     if (s_jobObserver && running) {
         s_jobObserver(relative);
+    }
+
+    if (!running && s_liveJobTick) {
+        const uint16_t tick = *s_liveJobTick;
+
+        for (int i = 0; i < s_liveJobObserverCount; ++i) {
+            s_liveJobObservers[i](tick);
+        }
     }
 
     replayPlayerSimulationTick();
@@ -863,6 +885,7 @@ void installReplayPlayer() {
     FlushInstructionCache(GetCurrentProcess(), cadence, span);
     FlushInstructionCache(GetCurrentProcess(), rules, sizeof(LOAD_RULES_STOCK));
     FlushInstructionCache(GetCurrentProcess(), pacer, sizeof(PACER_RULES_STOCK));
+    s_liveJobTick = (volatile const uint16_t *)(base + EXEC_NET_MGR_RVA + 6);
     s_installed = true;
 
     if (!registerFrameTick(replayPlayerFrameTick)) {

@@ -32,6 +32,10 @@ static const uint32_t RULE_RANK_CAP = 1u << 8;
 static const uint32_t RULE_DECOM_RECOM = 1u << 9;
 static const uint32_t RULE_TOWER_RIDERS = 1u << 10;
 static const uint32_t RULE_DISEASE_WANDER_FIX = 1u << 11;
+// Not a match rule: no simulation change, never in a rules line or a replay. It
+// shares the bits because every player must be able to run it, and the same
+// never-reuse, never-change promise applies. See turnBuffer.h.
+static const uint32_t CAP_TURN_BUFFER = 1u << 12;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.
@@ -62,7 +66,10 @@ int handshakePlayers(LobbyPlayer *out, int max);
 void handshakeSetSupportedRules(uint32_t rules);
 uint32_t handshakeSupportedRules();
 
-// The rules every player in the lobby supports; 0 outside a lobby.
+// Advertises a bit that is not a match rule, beside the rules. Install time only.
+void handshakeAddCapability(uint32_t bit);
+
+// The rules and capabilities every player in the lobby supports; 0 outside a lobby.
 uint32_t handshakeCommonRules();
 
 void installHandshake();

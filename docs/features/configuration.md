@@ -82,6 +82,7 @@ the game has created a device to read a backbuffer size from
 | `[matchrules]` | `UnitCap550` | `0` | As host, a 550-unit cap for every player whatever the lobby size ([unit-cap-raise.md](unit-cap-raise.md)) |
 | `[matchrules]` | `DeadShieldPassThrough` | `0` | As host, a destroyed Mantlet or Cat stops catching shots at once ([dead-shield-pass-through.md](dead-shield-pass-through.md)) |
 | `[matchrules]` | `DecomRecom` | `0` | As host, a disbanded troop turns into a peasant where it stood and walks back to the keep ([decom-recom.md](decom-recom.md)) |
+| `[matchrules]` | `LagBuffer` | `0` | As host, the number of extra turns (`1`–`3`) every player sends orders ahead, so late messages stop the match less; orders respond about 0.1 s later for each ([turn-buffer.md](turn-buffer.md)) |
 | `[replay]` | `RecordMultiplayer` | `0` | Record every multiplayer match as a replay ([multiplayer-replays.md](multiplayer-replays.md)); experimental, off by default |
 | `[replay]` | `RecordSinglePlayer` | `0` | Also record single-player sessions |
 | `[replay]` | `MaxReplays` | `10` | Replays kept in the Saves folder, `1`–`99`; the oldest replays this install recorded are deleted to make room, ordinary saves never |

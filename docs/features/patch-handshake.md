@@ -45,6 +45,11 @@ treated the same.
 member is missing, unreadable or on a different protocol — **every failure mode narrows to
 nothing**.
 
+The same word carries **capabilities**: features everyone must be able to run that are not match
+rules, added with `handshakeAddCapability`. They share the bit space and its never-reuse rule,
+but never appear in a rules line or a replay. So far there is one: `0x1000`, the
+[turn buffer](turn-buffer.md).
+
 ---
 
 ## The game's lobby object

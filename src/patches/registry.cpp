@@ -1,5 +1,6 @@
 #include "registry.h"
 #include "../core/config.h"
+#include "../replay/lagProbe.h"
 #include "../replay/prngGuard.h"
 #include "../replay/replayKeyframes.h"
 #include "../replay/replayOrderSounds.h"
@@ -34,6 +35,7 @@
 #include "startupQuitCrash.h"
 #include "steamWarningCrash.h"
 #include "stopTroopsHotkey.h"
+#include "turnBuffer.h"
 #include "waitNotice.h"
 #include "zoomLimit.h"
 #include "zoomSpeed.h"
@@ -49,6 +51,7 @@ void applyUnofficialPatches() {
     installPingCommand();
     installMatchRules();
     installPeaceTime();
+    installTurnBuffer();
     installWaitNotice();
     installHandshake();
     installLobbyPanel();
@@ -84,6 +87,9 @@ void applyUnofficialPatches() {
     installReplaySession();
     // Debug builds only: replay seeking measurements (seek_probe.txt).
     installSeekProbe();
+    // Debug builds only: per-second lag measurements in every live match
+    // (lag_probe.txt).
+    installLagProbe();
 
     // Last: it reads every other feature's loaded binding, and its window
     // subclass must sit outside the auto-market editor's so it sees input first.

@@ -91,6 +91,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Added in v0.10.0 |
 | [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Added in v0.10.0 |
 | [Waiting notice: names the player a frozen multiplayer match is waiting for](docs/features/wait-notice.md) | — | Unreleased |
+| [Lag buffer: the host gives every turn 1 to 3 extra turns to arrive, so late messages stop the match less](docs/features/turn-buffer.md) | `base+0x367a08` | Unreleased |
 
 ---
 

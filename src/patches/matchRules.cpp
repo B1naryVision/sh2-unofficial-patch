@@ -19,6 +19,7 @@
 #include "rangedWalkGuard.h"
 #include "rankCap.h"
 #include "towerRiders.h"
+#include "turnBuffer.h"
 #include "unitCapRaise.h"
 #include <cstdio>
 #include <cstring>
@@ -55,6 +56,7 @@ static const wchar_t *TAG_PREFIX = L"[sh2up:";
 static const int LINE_CAP = 200;
 
 static const char *PEACE_TIME_LABEL = "Peace time";
+static const char *TURN_BUFFER_LABEL = "Lag buffer";
 
 struct Rule {
     uint32_t bit;
@@ -582,6 +584,18 @@ int matchRulesView(MatchRuleView *out, int max) {
         ++n;
     }
 
+    // Nor is the lag buffer, but everyone has to be able to run it.
+    if (!solo && n < max && turnBufferInstalled()) {
+        out[n].label = TURN_BUFFER_LABEL;
+        out[n].fix = false;
+        out[n].everyoneSupports = turnBufferAvailable();
+        out[n].value = turnBufferLobbyValue();
+        out[n].proposed = out[n].value != nullptr;
+        out[n].multiplayerOnly = false;
+        out[n].widestValue = turnBufferWidestValue();
+        ++n;
+    }
+
     return n;
 }
 
@@ -636,21 +650,37 @@ static uint32_t loadRankCap() {
     return RANK_CAP_NONE;
 }
 
-// The host clicked a rule in the lobby panel. Persisted at once, so the host's
-// lobby starts with the same rules next time.
-bool matchRuleToggle(int index, bool back) {
-    // The row after the rules, as matchRulesView lists it.
-    if (index == RULE_COUNT && peaceTimeInstalled()) {
-        if (matchRulesSinglePlayer() || !lobbyIsLocalOwner()) {
-            return false;
+// The rows after the rules, in the order matchRulesView lists them.
+static bool stepExtraRow(int row, bool back) {
+    if (matchRulesSinglePlayer() || !lobbyIsLocalOwner()) {
+        return false;
+    }
+
+    if (peaceTimeInstalled()) {
+        if (row == 0) {
+            peaceTimeStep(back);
+            return true;
         }
 
-        peaceTimeStep(back);
+        --row;
+    }
 
+    if (row == 0 && turnBufferInstalled() && turnBufferAvailable()) {
+        turnBufferStep(back);
         return true;
     }
 
-    if (index < 0 || index >= RULE_COUNT) {
+    return false;
+}
+
+// The host clicked a rule in the lobby panel. Persisted at once, so the host's
+// lobby starts with the same rules next time.
+bool matchRuleToggle(int index, bool back) {
+    if (index >= RULE_COUNT) {
+        return stepExtraRow(index - RULE_COUNT, back);
+    }
+
+    if (index < 0) {
         return false;
     }
 

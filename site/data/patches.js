@@ -223,6 +223,13 @@ const PATCHES = [
     how:"Automatic. To switch it off, use Who the match waits for in the settings panel (Ctrl+Shift+O)."
   },
   {
+    id:"lag-buffer", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"Lag buffer for big matches",
+    was:"In matches with many players, especially across long distances, the game kept stopping for everyone whenever a single message arrived a moment late.",
+    now:"The host can set a lag buffer of 1 to 3 turns. Everyone's game then sends its orders a little earlier, so a late message has time to arrive. In return, your troops respond about a tenth of a second later for each turn. It cannot help when a player's computer is too slow, or when a connection drops out for longer than that.",
+    how:"As host, click Lag buffer in the lobby panel to step through off, 1, 2 and 3 turns; right-click steps back. It shows as unavailable unless everyone in the lobby has a version of the patch with this option."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -373,7 +380,8 @@ const PATCHES = [
    ================================================================== */
 const HISTORY = [
   { v:"next", date:"", items:[
-    "A notice names the player a frozen multiplayer match is waiting for"
+    "A notice names the player a frozen multiplayer match is waiting for",
+    "The host can set a lag buffer, so late messages stop big multiplayer matches less often"
   ]},
   { v:"0.10.0", date:"", items:[
     "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",

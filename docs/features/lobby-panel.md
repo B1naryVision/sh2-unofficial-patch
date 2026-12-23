@@ -45,9 +45,10 @@ panel is read-only, and `matchRuleToggle` refuses a click from anyone but the lo
 on a rule someone cannot run. The host's change shows at once and reaches the other players
 through lobby data within about a second.
 
-The last row, [Peace time](peace-time.md), is not a match rule: it has no rule bit and is
-never `unavailable`, since only the host needs the patch for it. It steps through its minutes
-like Max rank, and is not shown in single player.
+The last two rows are not match rules, step through their values like Max rank, and are not
+shown in single player. [Peace time](peace-time.md) has no bit and is never `unavailable`,
+since only the host needs the patch for it. [Lag buffer](turn-buffer.md) reads `unavailable`
+unless everyone in the lobby can run it.
 
 ### Single player (Kingmaker)
 

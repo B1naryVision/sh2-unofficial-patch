@@ -25,6 +25,7 @@ static uint32_t s_lastRefreshMs = 0;
 static bool s_refreshed = false;
 static bool s_reportPending = false;
 static uint32_t s_supported = 0;
+static uint32_t s_capabilities = 0; // advertised beside the rules
 
 static bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
@@ -87,7 +88,10 @@ static bool parseMemberValue(const char *value, LobbyPlayer *player) {
 static void publish(uint64_t lobby) {
     char value[LOBBY_MAX_VALUE];
 
-    snprintf(value, sizeof(value), "%u;%s;%x", HANDSHAKE_PROTOCOL, PATCH_VERSION, s_supported);
+    snprintf(
+        value, sizeof(value), "%u;%s;%x", HANDSHAKE_PROTOCOL, PATCH_VERSION,
+        s_supported | s_capabilities
+    );
     lobbySetMemberData(MEMBER_KEY, value);
     s_publishedLobby = lobby;
 }
@@ -144,6 +148,8 @@ void handshakeSetSupportedRules(uint32_t rules) { s_supported = rules; }
 
 uint32_t handshakeSupportedRules() { return s_supported; }
 
+void handshakeAddCapability(uint32_t bit) { s_capabilities |= bit; }
+
 int handshakePlayers(LobbyPlayer *out, int max) {
     int count = s_playerCount;
 
@@ -157,7 +163,7 @@ int handshakePlayers(LobbyPlayer *out, int max) {
 }
 
 uint32_t handshakeCommonRules() {
-    uint32_t common = s_supported;
+    uint32_t common = s_supported | s_capabilities;
 
     if (s_playerCount == 0) {
         return 0;

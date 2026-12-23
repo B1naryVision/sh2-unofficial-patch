@@ -3,7 +3,9 @@
 // and UBSan by `make test`, so an out-of-bounds read in a parser fails the run
 // even when it would not crash.
 
+#include "patches/turnBufferPlan.h"
 #include "patches/waitNoticeText.h"
+#include "replay/checksumVote.h"
 #include "replay/replayFormat.h"
 #include "replay/replayRetime.h"
 #include "replay/replayTitle.h"
@@ -12,6 +14,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <deque>
+#include <random>
+#include <utility>
 #include <vector>
 
 static int s_failures = 0;
@@ -815,6 +820,323 @@ static void testWaitNotice() {
     CHECK(waitNoticeFormat(wide, text, 96, &silent) < 95);
 }
 
+static void testChecksumVote() {
+    const uint32_t oneApart[] = {7, 7, 9, 7, 7, 7};
+    ChecksumVote v = checksumVote(oneApart, 6);
+    CHECK(v.decided && v.value == 7 && v.agree == 5);
+
+    // The odd one out first: it is the one the engine compares the rest with.
+    const uint32_t firstApart[] = {9, 7, 7};
+    v = checksumVote(firstApart, 3);
+    CHECK(v.decided && v.value == 7 && v.agree == 2);
+
+    const uint32_t two[] = {7, 9};
+    CHECK(!checksumVote(two, 2).decided);
+
+    const uint32_t split[] = {7, 7, 9, 9};
+    CHECK(!checksumVote(split, 4).decided);
+
+    const uint32_t scattered[] = {7, 7, 8, 9};
+    CHECK(!checksumVote(scattered, 4).decided);
+
+    const uint32_t same[] = {5, 5, 5};
+    v = checksumVote(same, 3);
+    CHECK(v.decided && v.agree == 3);
+    CHECK(!checksumVote(same, 0).decided);
+}
+
+static bool lagLineIs(const wchar_t *text, int turns) {
+    int parsed = -1;
+
+    if (!turnBufferParseLine(text, (int)wcslen(text), &parsed)) {
+        return turns < 0;
+    }
+
+    return parsed == turns;
+}
+
+static void testTurnBufferParsing() {
+    CHECK(lagLineIs(L"Lag buffer: 1 turn [sh2up-tb:1]", 1));
+    CHECK(lagLineIs(L"[sh2up-tb:0]", 0));
+    CHECK(lagLineIs(L"[sh2up-tb:3]", 3));
+    CHECK(lagLineIs(L"[sh2up-tb:4]", -1));
+    CHECK(lagLineIs(L"[sh2up-tb:]", -1));
+    CHECK(lagLineIs(L"[sh2up-tb:11]", -1));
+    CHECK(lagLineIs(L"[sh2up-tb:1] ", -1));
+    CHECK(lagLineIs(L"[sh2up-tb:1", -1));
+    CHECK(lagLineIs(L"[sh2up-pt:1]", -1));
+    CHECK(lagLineIs(L"[sh2up:1:1]", -1));
+    CHECK(lagLineIs(L"1]", -1));
+    CHECK(lagLineIs(L"", -1));
+
+    CHECK(turnBufferParseValue("0") == 0);
+    CHECK(turnBufferParseValue("3") == 3);
+    CHECK(turnBufferParseValue("4") == 0);
+    CHECK(turnBufferParseValue("21") == 0);
+    CHECK(turnBufferParseValue("") == 0);
+    CHECK(turnBufferParseValue("None") == 0);
+
+    CHECK(turnBufferOwed(11, 10, 0) == 0);
+    CHECK(turnBufferOwed(11, 10, 3) == 3);
+    CHECK(turnBufferOwed(14, 10, 3) == 0);
+    CHECK(turnBufferOwed(14, 10, 1) == 0); // lowered: already ahead
+    CHECK(turnBufferOwed(65535, 65534, 2) == 2); // the 16-bit count wraps
+    CHECK(turnBufferOwed(0, 65535, 1) == 1);
+    CHECK(turnBufferOwed(200, 10, 3) == 0); // nonsense never floods the network
+}
+
+// The engine's lockstep queues as traced from NetGameMgr::tick (VA 0x767950) and
+// the queue add (0x766c00): commands join the queue's open entry, a record closes
+// it only when it carries the next expected number, and a job runs once every
+// queue's front entry is closed.
+namespace lockstepModel {
+
+struct Entry {
+    std::vector<int> commands;
+    uint32_t checksum = 0;
+    uint16_t number = 0;
+    bool closed = false;
+};
+
+struct Queue {
+    std::deque<Entry> entries;
+    uint16_t expected = 0;
+
+    void command(int value) {
+        if (entries.empty() || entries.back().closed) {
+            entries.emplace_back();
+        }
+
+        entries.back().commands.push_back(value);
+    }
+
+    void record(uint16_t number, uint32_t checksum) {
+        if (number != expected) {
+            return;
+        }
+
+        ++expected;
+
+        if (entries.empty() || entries.back().closed) {
+            entries.emplace_back();
+        }
+
+        entries.back().number = number;
+        entries.back().checksum = checksum;
+        entries.back().closed = true;
+    }
+};
+
+struct Message {
+    int due;
+    bool isRecord;
+    int command;
+    uint16_t number;
+    uint32_t checksum;
+};
+
+static const int PLAYERS = 4;
+
+struct Client {
+    uint16_t tick = 0;
+    uint32_t checksum = 1;
+    int lead = 0;
+    bool waiting = false;
+    Queue queues[PLAYERS];
+    std::deque<Message> inbox[PLAYERS];
+    std::vector<int> executed;
+    int waits = 0;
+};
+
+struct Result {
+    bool desync;
+    bool stuck;
+    int waits;
+};
+
+// Command values 1000 + n set the lead to n; every other value is an order.
+// `late` applies the lead one job late on one client: what must never happen.
+static Result
+run(uint32_t seed, const std::vector<std::pair<int, int>> &leads, int jobs, bool late) {
+    static const uint16_t START = 65000; // crosses the 16-bit wrap
+    std::mt19937 rng(seed);
+    Client clients[PLAYERS];
+    Result result = {false, false, 0};
+    int lateLead = -1;
+
+    for (Client &c : clients) {
+        c.tick = START;
+
+        for (Queue &q : c.queues) {
+            q.expected = START;
+            q.record(START, 0);
+        }
+    }
+
+    const auto send = [&](int from, Message m, int now) {
+        for (int to = 0; to < PLAYERS; ++to) {
+            if (to == from) {
+                if (m.isRecord) {
+                    clients[to].queues[from].record(m.number, m.checksum);
+                } else {
+                    clients[to].queues[from].command(m.command);
+                }
+
+                continue;
+            }
+
+            // Reliable and ordered: a message never overtakes the one before it.
+            std::deque<Message> &inbox = clients[to].inbox[from];
+            m.due = now + 1 + (int)(rng() % 14);
+
+            if (!inbox.empty() && inbox.back().due > m.due) {
+                m.due = inbox.back().due;
+            }
+
+            inbox.push_back(m);
+        }
+    };
+
+    size_t nextLead = 0;
+
+    for (int now = 0; now < jobs * 60; ++now) {
+        bool done = true;
+
+        for (int p = 0; p < PLAYERS; ++p) {
+            Client &c = clients[p];
+            const int job = (uint16_t)(c.tick - START);
+
+            if (job >= jobs) {
+                continue;
+            }
+
+            done = false;
+
+            for (int from = 0; from < PLAYERS; ++from) {
+                while (!c.inbox[from].empty() && c.inbox[from].front().due <= now) {
+                    const Message m = c.inbox[from].front();
+                    c.inbox[from].pop_front();
+
+                    if (m.isRecord) {
+                        c.queues[from].record(m.number, m.checksum);
+                    } else {
+                        c.queues[from].command(m.command);
+                    }
+                }
+            }
+
+            if (rng() % 5 == 0) {
+                send(p, {0, false, (int)(rng() % 1000), 0, 0}, now);
+            }
+
+            if (p == 0 && nextLead < leads.size() && job >= leads[nextLead].first) {
+                send(p, {0, false, 1000 + leads[nextLead].second, 0, 0}, now);
+                ++nextLead;
+            }
+
+            // A job is due every 5 steps; a refused one is tried at every step.
+            if (!c.waiting && now % 5 != 0) {
+                continue;
+            }
+
+            if (!c.waiting) {
+                const uint16_t expected = c.queues[p].expected;
+                const int owed = turnBufferOwed(expected, c.tick, c.lead);
+
+                for (int i = 0; i < owed; ++i) {
+                    send(p, {0, true, 0, (uint16_t)(expected + i), c.checksum}, now);
+                }
+
+                send(p, {0, true, 0, (uint16_t)(c.tick + 1 + c.lead), c.checksum}, now);
+            }
+
+            bool ready = true;
+
+            for (const Queue &q : c.queues) {
+                ready = ready && !q.entries.empty() && q.entries.front().closed;
+            }
+
+            c.waiting = !ready;
+
+            if (!ready) {
+                ++result.waits;
+                continue;
+            }
+
+            if (late && p == 1 && lateLead >= 0) {
+                c.lead = lateLead;
+                lateLead = -1;
+            }
+
+            for (Queue &q : c.queues) {
+                const Entry &e = q.entries.front();
+
+                if (e.number != c.tick || e.checksum != c.queues[0].entries.front().checksum) {
+                    result.desync = true;
+                }
+            }
+
+            for (Queue &q : c.queues) {
+                for (int value : q.entries.front().commands) {
+                    c.executed.push_back(value);
+
+                    if (value < 1000) {
+                        c.checksum = c.checksum * 31 + (uint32_t)value;
+                    } else if (late && p == 1) {
+                        lateLead = value - 1000;
+                    } else {
+                        c.lead = value - 1000;
+                    }
+                }
+            }
+
+            for (Queue &q : c.queues) {
+                q.entries.pop_front();
+            }
+
+            c.checksum = c.checksum * 31 + c.tick;
+            ++c.tick;
+        }
+
+        if (done) {
+            break;
+        }
+    }
+
+    for (const Client &c : clients) {
+        result.stuck = result.stuck || (uint16_t)(c.tick - START) < jobs;
+        result.desync =
+            result.desync || c.executed != clients[0].executed || c.checksum != clients[0].checksum;
+    }
+
+    return result;
+}
+
+} // namespace lockstepModel
+
+static void testTurnBufferLockstep() {
+    using lockstepModel::run;
+
+    for (uint32_t seed = 1; seed <= 25; ++seed) {
+        const auto stock = run(seed, {}, 1200, false);
+        const auto one = run(seed, {{5, 1}}, 1200, false);
+        const auto three = run(seed, {{5, 3}}, 1200, false);
+        // Up, down, off and up again, across the wrap at job 536.
+        const auto steps =
+            run(seed, {{5, 1}, {100, 3}, {300, 1}, {530, 2}, {700, 0}, {800, 3}}, 1200, false);
+
+        CHECK(!stock.desync && !stock.stuck);
+        CHECK(!one.desync && !one.stuck);
+        CHECK(!three.desync && !three.stuck);
+        CHECK(!steps.desync && !steps.stuck);
+        CHECK(one.waits < stock.waits);
+        CHECK(three.waits < one.waits);
+
+        // The model does see the desync when one client changes a job late.
+        CHECK(run(seed, {{5, 1}}, 1200, true).desync);
+    }
+}
+
 int main() {
     if (!replayRetimeAcquire()) {
         std::printf("retime storage unavailable\n");
@@ -841,6 +1163,9 @@ int main() {
     fuzzValidators();
     testTitle();
     testWaitNotice();
+    testChecksumVote();
+    testTurnBufferParsing();
+    testTurnBufferLockstep();
     replayRetimeRelease();
     std::printf("%d checks, %d failed\n", s_checks, s_failures);
     return s_failures ? 1 : 0;
