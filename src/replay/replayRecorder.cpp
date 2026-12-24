@@ -6,6 +6,7 @@
 #include "keyframeSerial.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
+#include "replayGovernors.h"
 #include "replayTrace.h"
 
 #include <cstring>
@@ -33,10 +34,17 @@ static uint32_t s_epochNetMode = 0;
 // ARM_QUEUE_WAIT_MAX frames, and a queue that never drains abandons the
 // recording rather than take a save that would lose commands.
 static const uint32_t ARM_QUEUE_WAIT_MAX = 900;
+// 3 seconds at normal speed. A map with many units on the move from the start never
+// has such a moment, and is then recorded with a PATH section rather than without its
+// beginning.
+static const uint32_t ARM_STEP_WAIT_UPDATES = 135;
+// Counted in world updates, not jobs: a networked job runs five of them.
+static const uintptr_t WORLD_TICK_RVA = 0x6e8bd4;
 
 static ReplayArmState s_armState = REPLAY_ARM_NONE;
-static uint32_t s_armDelayFrames = 0;
-static uint32_t s_armFrames = 0;
+static uint32_t s_armDelayUpdates = 0;
+static uint32_t s_armStartUpdate = 0;
+static ReplayArmSaveFn s_armSave = nullptr; // set: no waiting
 static uint32_t s_armQueueWait = 0;
 static wchar_t s_armPath[MAX_PATH] = L"";
 static ReplayArmPathFn s_armPathFn = nullptr;
@@ -56,6 +64,8 @@ static uint32_t readIter0Cursor() {
     const uintptr_t game = *(const volatile uintptr_t *)(exeBase() + 0x6e8bcc);
     return game ? *(const volatile uint16_t *)(game + 0x40078) : 0xffffffffu;
 }
+
+static uint32_t worldTick() { return *(const volatile uint32_t *)(exeBase() + WORLD_TICK_RVA); }
 
 static bool busy(uint32_t count) { return count != 0 && count != 0xffffffffu; }
 
@@ -90,20 +100,32 @@ void replayRecorderRelease() {
     }
 }
 
+// Whether the save would cut off the fraction of anyone's path progress. The PATH
+// section has it, but patches before 0.11.0 do not read that and would drift.
+static bool someoneBetweenSteps() {
+    const ReplayPathEntry *entries = nullptr;
+    uint32_t count = 0;
+    replayCapturePathState();
+    return replayPathStateView(&entries, &count) && count != 0;
+}
+
 void replayRecorderFrame() {
     if (s_armState != REPLAY_ARM_PENDING) {
         return;
     }
 
-    // Let the world settle before freezing it. Whatever the match does in
-    // these frames is captured by the save, because the save and the arming
-    // are the same moment.
-    if (s_armFrames < s_armDelayFrames) {
-        ++s_armFrames;
+    // Let the world settle before freezing it, then wait for a moment with nobody
+    // between two steps, which a save cannot hold. Whatever the match does until
+    // then is captured by the save, because the save and the arming are the same
+    // moment.
+    const uint32_t updates = worldTick() - s_armStartUpdate;
+
+    if (!s_armSave && (updates < s_armDelayUpdates ||
+                       (updates < ARM_STEP_WAIT_UPDATES && someoneBetweenSteps()))) {
         return;
     }
 
-    if (busy(replayNetQueuedCommands()) || busy(replayPendingPlacements())) {
+    if (!s_armSave && (busy(replayNetQueuedCommands()) || busy(replayPendingPlacements()))) {
         if (s_armQueueWait >= ARM_QUEUE_WAIT_MAX) {
             s_armState = REPLAY_ARM_FAILED;
             return;
@@ -137,7 +159,9 @@ void replayRecorderFrame() {
         // SaveGame computes floats, and the frame tick is a mid-function site.
         ObserverFpScope fp;
         s_iter0BeforeSave = readIter0Cursor();
-        saved = replayCheckpointSave(s_armPath, suppress);
+        replayGovernorsSaveBegin(replayTraceSessionIsNetworked());
+        saved = s_armSave ? s_armSave(s_armPath) : replayCheckpointSave(s_armPath, suppress);
+        replayGovernorsSaveEnd();
         s_iter0AfterSave = readIter0Cursor();
     }
 
@@ -161,15 +185,21 @@ void replayRecorderFrame() {
     replayCapturePathState();
 }
 
-bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayFrames) {
+void replayRecorderArmNow(ReplayArmSaveFn save) {
+    s_armSave = save;
+    replayRecorderFrame();
+}
+
+bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayUpdates) {
     if (!s_arena || !savePath) {
         return false;
     }
 
     s_armPathFn = savePath;
     s_armPath[0] = 0;
-    s_armDelayFrames = delayFrames;
-    s_armFrames = 0;
+    s_armDelayUpdates = delayUpdates;
+    s_armStartUpdate = worldTick();
+    s_armSave = nullptr;
     s_armQueueWait = 0;
     s_iter0BeforeSave = s_iter0AfterSave = 0xffffffffu;
     s_armState = REPLAY_ARM_PENDING;

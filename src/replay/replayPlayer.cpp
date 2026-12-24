@@ -2,11 +2,14 @@
 
 #include "../core/exeBase.h"
 #include "../core/frameTick.h"
+#include "../core/zeroedHeap.h"
+#include "../recovery/recoveryStart.h"
 #include "choreCodec.h"
 #include "replayCommon.h"
 #include "replayFormat.h"
 #include "replayRecorder.h"
 #include "replaySeeker.h"
+#include "replaySession.h"
 #include "replayTrace.h"
 #include "spectatorGuard.h"
 
@@ -670,6 +673,8 @@ static void advanceEpochState() {
         return;
     }
 
+    zeroedHeapEnd();
+
     // Armed offline, but the player could then have entered a real
     // multiplayer lobby. Never inject a replay into that match.
     if (replayTraceSessionIsNetworked()) {
@@ -692,6 +697,12 @@ static void advanceEpochState() {
     if (s_multiplayerTiming) {
         *(uint8_t *)(exeBase() + 0x17e6a34) = s_multiplayerPhase;
         g_replayMpCadence = 1;
+    }
+
+    if (!s_epochBack) {
+        // A keyframe brings its own (replayKeyframes.cpp).
+        recoverySettleBuildings();
+        recoveryRestorePlayers(replaySessionPlaybackPath());
     }
 
     // Before the first simulation update of the match can move anyone.

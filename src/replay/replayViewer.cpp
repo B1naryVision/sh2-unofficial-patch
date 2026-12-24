@@ -13,6 +13,7 @@
 #include "../patches/endgameStats/killTracker.h"
 #include "../patches/endgameStats/session.h"
 #include "../patches/endgameStats/unitTracker.h"
+#include "../recovery/recoveryReplay.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
 #include "replayPlayer.h"
@@ -158,7 +159,19 @@ static ViewerPlayer s_players[kMaxPlayers];
 static int s_playerCount = 0;
 
 // ── Row model ───────────────────────────────────────────────────────────────
-enum class RowKind { Title, Slider, Timeline, Buttons, Header, Section, Values, Note, Gap };
+enum class RowKind {
+    Title,
+    Slider,
+    Timeline,
+    Buttons,
+    RecoverySlider,
+    RecoveryButtons,
+    Header,
+    Section,
+    Values,
+    Note,
+    Gap
+};
 
 struct Row {
     RowKind kind = RowKind::Gap;
@@ -183,12 +196,16 @@ static bool s_layoutReady = false;
 static int s_sliderL = 0, s_sliderR = 0, s_sliderT = 0, s_sliderB = 0; // panel-local
 static int s_timeL = 0, s_timeR = 0, s_timeT = 0, s_timeB = 0; // panel-local
 static RECT s_buttons[SKIP_BUTTON_COUNT] = {}; // panel-local
+static RECT s_recoverySlider = {}; // panel-local
+static RECT s_recoveryButtons[2] = {}; // panel-local: near the end, here
 
 static volatile LONG s_visible = 0;
 static volatile LONG s_toggleRequest = 0;
 static volatile LONG s_speedRequest = -1;
 static volatile LONG s_speed = 0;
 static bool s_dragging = false;
+static bool s_draggingRecovery = false;
+static volatile LONG s_refresh = 0; // a control moved: repaint without waiting for the poll
 static DWORD s_lastPoll = 0;
 // The Game Speed setting as it was when the playback started, put back when it
 // ends: the slider writes the game's own setting, which the next match (and the
@@ -496,6 +513,21 @@ static std::vector<Row> buildRows() {
         Row back = makeRow(RowKind::Buttons, L"Jump back", CLR_LABEL);
         back.group = 1;
         rows.push_back(back);
+
+        _snwprintf(label, 64, L"Recover: %d s before end", recoveryReplaySeconds());
+        label[63] = 0;
+        rows.push_back(makeRow(RowKind::RecoverySlider, label, CLR_LABEL));
+        rows.push_back(makeRow(RowKind::RecoveryButtons, L"Save as a map", CLR_LABEL));
+
+        for (int line = 0; line < RECOVERY_STATUS_LINES; ++line) {
+            const bool warning = recoveryReplayWarning() && line != 1; // 1 is the map's name
+
+            if (recoveryReplayStatus(line)[0]) {
+                rows.push_back(makeRow(
+                    RowKind::Note, recoveryReplayStatus(line), warning ? THEME_BAD : CLR_KEY
+                ));
+            }
+        }
     }
 
     wchar_t speed[48];
@@ -647,6 +679,8 @@ static int measure(std::vector<Row> &rows, int scale) {
         case RowKind::Slider:
         case RowKind::Timeline:
         case RowKind::Buttons:
+        case RowKind::RecoverySlider:
+        case RowKind::RecoveryButtons:
             row.height = line + S(8);
             break;
         case RowKind::Header:
@@ -677,6 +711,10 @@ static int measure(std::vector<Row> &rows, int scale) {
             // The widest label any of the three can show, so the panel does not
             // change width as the time ticks over.
             const int w = textWidth(dc, L"0:00:00 \x2192 0:00:00") + S(D_LABEL_PAD) + S(D_SLIDER_W);
+            titleW = w > titleW ? w : titleW;
+        } else if (row.kind == RowKind::RecoverySlider || row.kind == RowKind::RecoveryButtons) {
+            const int w =
+                textWidth(dc, L"Recover: 000 s before end") + S(D_LABEL_PAD) + S(D_SLIDER_W);
             titleW = w > titleW ? w : titleW;
         } else if (!row.label.empty()) {
             const int w = textWidth(dc, row.label);
@@ -818,6 +856,7 @@ static void leavePlayback(uintptr_t base) {
     InterlockedExchange(&s_speedRequest, -1);
     InterlockedExchange(&s_menuOpen, 0);
     s_dragging = false;
+    s_draggingRecovery = false;
     s_userPaused = false;
     InterlockedExchange(&s_ended, 0);
     s_endedShown = false;
@@ -932,6 +971,10 @@ static void viewerTick() {
     if (s_ended && !s_endedShown) {
         s_endedShown = true;
         InterlockedExchange(&s_visible, 1);
+        force = true;
+    }
+
+    if (InterlockedExchange(&s_refresh, 0)) {
         force = true;
     }
 
@@ -1077,6 +1120,38 @@ static void paintSpeed(HDC dc, int y, int height) {
     s_sliderB = y + height;
 }
 
+static void paintRecoverySlider(HDC dc, int y, int height) {
+    const int left = s_panel.w - margin() - S(D_SLIDER_W);
+    const int right = s_panel.w - margin();
+    const int thumb = left + (right - left) * recoveryReplaySeconds() / RECOVERY_SECONDS_MAX;
+    const int half = height * 3 / 5;
+
+    overlaySkinSliderTrack(dc, left, y, right, y + height);
+    overlaySkinSliderThumb(dc, thumb - half, y, thumb + half, y + height);
+    s_recoverySlider = {left, y, right, y + height};
+}
+
+static void paintRecoveryButtons(HDC dc, int y, int height) {
+    static const wchar_t *LABELS[] = {L"Skip to end, save", L"Save here"};
+    const int left = s_panel.w - margin() - S(D_SLIDER_W);
+    const int gap = S(D_BUTTON_GAP);
+    const int width = (S(D_SLIDER_W) - gap) / 2;
+    const bool ready = !recoveryReplayRunning();
+
+    for (int b = 0; b < 2; ++b) {
+        RECT r = {left + b * (width + gap), y + S(2), 0, y + height - S(2)};
+        r.right = r.left + width;
+        overlaySkinButton(
+            dc, r.left, r.top, r.right, r.bottom, ready ? SKIN_BUTTON_NORMAL : SKIN_BUTTON_DISABLED
+        );
+        overlayPanelDrawTextW(
+            dc, LABELS[b], -1, r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
+            ready ? THEME_TEXT : THEME_MUTED
+        );
+        s_recoveryButtons[b] = r;
+    }
+}
+
 // Heading rows sit on the load/save list's column strip and the title on the
 // menu header plate, as in the endgame statistics.
 static void paintRowBackground(HDC dc, const Row &row, int y) {
@@ -1137,6 +1212,14 @@ static void paint(HDC dc) {
 
         if (row.kind == RowKind::Buttons) {
             paintButtons(dc, y, row.height, row.group);
+        }
+
+        if (row.kind == RowKind::RecoverySlider) {
+            paintRecoverySlider(dc, y, row.height);
+        }
+
+        if (row.kind == RowKind::RecoveryButtons) {
+            paintRecoveryButtons(dc, y, row.height);
         }
 
         COLORREF cellColor = row.cellColor;
@@ -1243,6 +1326,30 @@ static bool onSlider(int lx, int ly) {
     return ly >= s_sliderT && ly < s_sliderB && lx >= s_sliderL - slack && lx <= s_sliderR + slack;
 }
 
+static void recoverySecondsFromPanelX(int lx) {
+    const int span = s_recoverySlider.right - s_recoverySlider.left;
+
+    if (span > 0) {
+        recoveryReplaySetSeconds((lx - (int)s_recoverySlider.left) * RECOVERY_SECONDS_MAX / span);
+        InterlockedExchange(&s_refresh, 1);
+    }
+}
+
+static void recoveryFromPanelPoint(int lx, int ly) {
+    const POINT pt = {lx, ly};
+    RECT slider = s_recoverySlider;
+    InflateRect(&slider, (slider.bottom - slider.top) * 3 / 5, 0); // the handle's half-width
+
+    if (PtInRect(&slider, pt)) {
+        s_draggingRecovery = true;
+        recoverySecondsFromPanelX(lx);
+    } else if (PtInRect(&s_recoveryButtons[0], pt)) {
+        recoveryReplayRequest(RECOVERY_SAVE_NEAR_END);
+    } else if (PtInRect(&s_recoveryButtons[1], pt)) {
+        recoveryReplayRequest(RECOVERY_SAVE_HERE);
+    }
+}
+
 bool replayViewerHandleMessage(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
     switch (msg) {
     case WM_KEYDOWN:
@@ -1310,28 +1417,35 @@ bool replayViewerHandleMessage(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 
         if (inside) {
             skipFromPanelPoint(lx, ly);
+            recoveryFromPanelPoint(lx, ly);
         }
 
         return inside;
     }
     case WM_MOUSEMOVE:
-        if (s_dragging) {
+        if (s_dragging || s_draggingRecovery) {
             if (!(wparam & MK_LBUTTON)) {
-                s_dragging = false;
+                s_dragging = s_draggingRecovery = false;
                 return false;
             }
 
             overlayPanelMapPoint(
                 s_panel, hwnd, (short)LOWORD(lparam), (short)HIWORD(lparam), lx, ly
             );
-            speedFromPanelX(lx);
+
+            if (s_dragging) {
+                speedFromPanelX(lx);
+            } else {
+                recoverySecondsFromPanelX(lx);
+            }
+
             return true;
         }
 
         return false;
     case WM_LBUTTONUP:
-        if (s_dragging) {
-            s_dragging = false;
+        if (s_dragging || s_draggingRecovery) {
+            s_dragging = s_draggingRecovery = false;
             return true;
         }
 

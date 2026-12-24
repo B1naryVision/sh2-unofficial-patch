@@ -6,10 +6,13 @@
 #include "../core/gameWString.h"
 #include "../core/hook.h"
 #include "../core/readableMemory.h"
+#include "../core/zeroedHeap.h"
 #include "../patches/endgameStats/gameOffsets.h"
 #include "../patches/endgameStats/killTracker.h"
 #include "../patches/endgameStats/session.h"
 #include "../patches/matchRules.h"
+#include "../recovery/recoverySettings.h"
+#include "../recovery/recoveryStart.h"
 #include "keyframeSerial.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
@@ -48,7 +51,8 @@ static const uint8_t LOAD_GAME_STOCK[] = {0x55, 0x8b, 0xec, 0x6a, 0xff};
 static const DWORD FLUSH_MS = 10000;
 static const uint32_t FLUSH_SCALE_BYTES = 4u * 1024u * 1024u;
 static const DWORD FLUSH_MAX_MS = 60000;
-static const uint32_t ARM_DELAY_FRAMES = 30;
+// The first updates set up what a save leaves out.
+static const uint32_t ARM_DELAY_UPDATES = 25;
 
 // Headroom left in each recording buffer when recordingFull() stops the
 // recording: far more than one frame's jobs can add.
@@ -242,7 +246,7 @@ static uint32_t randomWord() {
 // oldest. Random, generated once and kept in [replay] RecorderId; when the ini
 // cannot be written it lasts for this process only, which errs toward keeping
 // files. Never 0. Game thread only.
-static uint32_t localRecorderId() {
+uint32_t replaySessionRecorderId() {
     static uint32_t s_id = 0;
 
     if (s_id) {
@@ -281,7 +285,7 @@ static const wchar_t *const COLOR_NAMES[] = {L"Player", L"Red",      L"Orange", 
 // characters; 0 when it cannot be read or does not fit. A player is a slot with
 // a readable object, a colour and a castle, as the replay panel counts them.
 // Teams are mutual alliances at the checkpoint. Game thread, integer-only.
-static size_t matchTitle(wchar_t *out, size_t budget) {
+size_t replaySessionMatchTitle(wchar_t *out, size_t budget) {
     typedef uint8_t(__attribute__((thiscall)) * AlliedFn)(void *game, int a, int b);
     const uintptr_t base = exeBase();
     const AlliedFn allied = (AlliedFn)(base + ALLIED_RVA);
@@ -361,7 +365,7 @@ static bool newReplayPath(wchar_t *out, size_t cap) {
         }
 
         wchar_t teams[TITLE_MAX + 1];
-        const size_t n = matchTitle(teams, budget);
+        const size_t n = replaySessionMatchTitle(teams, budget);
 
         if (n) {
             wmemcpy(title, teams, n);
@@ -411,7 +415,7 @@ static bool armSavePath(wchar_t *out, size_t cap) {
 
 // Keeps at most `keep` of this install's replays in Saves, deleting the oldest
 // first. A replay is a `*.s2replay` sidecar and the `.sh2` save beside it, and
-// only one whose header carries localRecorderId() is a candidate: a replay
+// only one whose header carries replaySessionRecorderId() is a candidate: a replay
 // someone sent, an older-format one, or anything unreadable is never touched.
 // The name decides nothing (replays are named after their teams). Age is the
 // header's recording time, not a file time, which a copy preserves. Nothing
@@ -440,7 +444,7 @@ static void pruneReplays(int keep) {
         return;
     }
 
-    const uint32_t me = localRecorderId();
+    const uint32_t me = replaySessionRecorderId();
     int count = 0;
     WIN32_FIND_DATAW fd;
     HANDLE find = FindFirstFileW(pattern, &fd);
@@ -560,6 +564,8 @@ struct BundleInput {
     const ReplayPathEntry *path;
     uint32_t pathCount;
     bool havePath;
+    const char *settings;
+    uint32_t settingsBytes;
     uint32_t now;
     uint32_t iter0Before, iter0After;
     bool complete;
@@ -582,6 +588,7 @@ static void takeSnapshot(bool complete, uint32_t endReason, BundleInput *in) {
     in->haveTile = replayTileOrderView(&in->tile, &in->tileWords, &in->tileLists);
     in->haveFly = replayFlyStateView(&in->fly, &in->flyCount);
     in->havePath = replayPathStateView(&in->path, &in->pathCount);
+    in->settings = recoverySettingsLog(&in->settingsBytes);
     in->now = replayTraceCurrentSimulationTick();
     replayRecorderIter0AtSave(&in->iter0Before, &in->iter0After);
     in->complete = complete;
@@ -591,7 +598,7 @@ static void takeSnapshot(bool complete, uint32_t endReason, BundleInput *in) {
     in->mpPhase = s_mpPhase;
     in->netMode = s_netMode;
     in->recordedUtc = s_recordedUtc;
-    in->recorderId = localRecorderId();
+    in->recorderId = replaySessionRecorderId();
     in->rules = s_rules;
     memcpy(in->sidecarPath, s_sidecarPath, sizeof(in->sidecarPath));
 }
@@ -832,6 +839,12 @@ static bool writeBundle(const BundleInput &in) {
         ++sections;
     }
 
+    if (in.settingsBytes) {
+        writerSection(w, "PLYR", in.settingsBytes);
+        writerPut(w, in.settings, in.settingsBytes);
+        ++sections;
+    }
+
     if (s_retime.planJobs) {
         writerSection(w, "EXOR", s_retime.planWords * 4);
         writerPut(w, replayRetimePlanWords(), s_retime.planWords * 4);
@@ -986,11 +999,12 @@ static void beginRecording() {
         return;
     }
 
-    if (!replayRecorderAutoArm(armSavePath, ARM_DELAY_FRAMES)) {
+    if (!replayRecorderAutoArm(armSavePath, ARM_DELAY_UPDATES)) {
         releaseRecordingBuffers();
         return;
     }
 
+    recoverySettingsClearLog();
     s_armConfirmed = false;
     s_exitWritten = false;
     s_recordedUtc = nowFileTime();
@@ -1071,12 +1085,14 @@ static void recordingTick() {
 // ── Playback lifecycle ──────────────────────────────────────────────────────
 
 static void clearPlaybackState() {
+    zeroedHeapEnd();
     replayPlayerUnload();
     prngGuardClearStream();
     replayPlayerClearTileOrder();
     replayPlayerClearExecOrder();
     replayPlayerClearFlyState();
     replayPlayerClearPathState();
+    recoverySettingsClearLog();
     replayPlayerSetIter0AtSave(0xffffffffu);
 }
 
@@ -1227,6 +1243,12 @@ static bool armReplay(const wchar_t *savePath) {
             replayPlayerLoadPathStateBytes(sec, secBytes);
         }
 
+        if (replayFindSection(
+                body, h.bodyBytes, h.sectionCount, replayTag("PLYR"), &sec, &secBytes
+            )) {
+            recoverySettingsLoadLog(sec, secBytes);
+        }
+
         replayPlayerSetIter0AtSave(
             (h.flags & REPLAY_BUNDLE_ITER0_AT_SAVE) ? h.reserved[0] >> 16 : 0xffffffffu
         );
@@ -1326,6 +1348,8 @@ void replaySessionExpectKeyframe(const wchar_t *path, const MatchRulesReplayPosi
 }
 
 extern "C" void replaySessionOnLoadGame(const GameWString *arg) {
+    recoveryForgetStart();
+
     if (keyframeLoad(arg)) {
         return;
     }
@@ -1372,6 +1396,7 @@ extern "C" void replaySessionOnLoadGame(const GameWString *arg) {
     replayKeyframesOnLoad(path);
 
     if (armReplay(path)) {
+        zeroedHeapBegin(); // until the match comes up (replayPlayer.cpp)
         s_mode = SESSION_PLAYBACK;
         memcpy(s_playPath, path, sizeof(s_playPath));
         setViewerName(path);
@@ -1486,6 +1511,13 @@ static void sessionTick() {
 // ── Public ──────────────────────────────────────────────────────────────────
 
 void replaySessionNoteOutcome(bool won) { InterlockedExchange(&s_pendingOutcome, won ? 1 : 2); }
+
+void replaySessionOnRecoveredStart(bool (*save)(const wchar_t *path)) {
+    if (s_mode == SESSION_IDLE) {
+        beginRecording();
+        replayRecorderArmNow(save);
+    }
+}
 
 void replaySessionOnWindowClosing() {
     if (s_mode == SESSION_RECORDING && s_armConfirmed && !s_exitWritten) {

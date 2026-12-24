@@ -1,7 +1,12 @@
 #include "registry.h"
 #include "../core/config.h"
+#include "../recovery/recoveryLobby.h"
+#include "../recovery/recoveryReplay.h"
+#include "../recovery/recoverySettings.h"
+#include "../recovery/recoveryStart.h"
 #include "../replay/lagProbe.h"
 #include "../replay/prngGuard.h"
+#include "../replay/replayGovernors.h"
 #include "../replay/replayKeyframes.h"
 #include "../replay/replayOrderSounds.h"
 #include "../replay/replayPlayer.h"
@@ -76,6 +81,7 @@ void applyUnofficialPatches() {
     // and each module installs all of its sites or none. The session comes
     // last: it refuses to record unless the modules before it are in.
     installReplayTrace();
+    installReplayGovernors();
     installReplayPlayer();
     installPrngGuard();
     installReplayOrderSounds();
@@ -87,6 +93,11 @@ void applyUnofficialPatches() {
     // guard's so the free-view key is seen before the guard swallows it.
     installReplayVision();
     installReplaySession();
+    // After the replays and the lobby panel, both of which it builds on.
+    installRecoveryStart();
+    installRecoveryLobby();
+    installRecoveryReplay();
+    installRecoverySettings();
     // Debug builds only: replay seeking measurements (seek_probe.txt).
     installSeekProbe();
     // Debug builds only: per-second lag measurements in every live match

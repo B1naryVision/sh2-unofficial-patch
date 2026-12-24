@@ -37,6 +37,8 @@ While a replay plays, the viewer is a spectator:
   **−5 min** or **Start**, or press **`,`** (a minute per press). The replay is
   started again from its save and skips forward to that point, so a jump back
   costs the skip from 0:00 and takes longer the later the point is.
+- **Recover**: saves the match as a map that a multiplayer lobby can continue. See
+  [multiplayer recovery saves](recovery-saves.md).
 - **`P`** pauses and resumes. **`Esc`** opens the game's menu (the replay pauses
   while it is open); leaving the match from there ends the replay.
 - **`F`** toggles **free view** (the camera panel's eye button): the HUD is
@@ -169,6 +171,7 @@ Little-endian, packed. A 144-byte header (`ReplayBundleHeader` in
 | `EXOR` | Per-job execution-order plans, for jobs where a player's command ran before an autonomous one. |
 | `FLYS` | Damage values of projectiles in flight at the checkpoint. |
 | `PATH` | Exact path progress of every actor whose value the save file rounds: `{handle id, float bits}`. Present but empty when there were none. |
+| `PLYR` | Every player's auto-market values and control groups as they changed, for [recovery maps](recovery-saves.md#auto-market-values-and-control-groups). Never read by the simulation. |
 
 The header records the format version, a 64-bit hash of the checkpoint save,
 a hash of the whole body, the executable's image size and timestamp, the epoch
@@ -264,7 +267,7 @@ exactly as the live one did. Most of the replay code exists to make that true.
 
 ### Recording
 
-1. **Checkpoint.** About 30 frames into a match, the session calls the game's
+1. **Checkpoint.** Shortly after the match starts, the session calls the game's
    own `SaveGame` (the same call the Esc-menu save makes) to write the
    checkpoint save into Saves, with the x87/SSE state saved and reset
    around it (`ObserverFpScope`), since the frame tick is a mid-function site. In a networked session the save's
@@ -272,7 +275,12 @@ exactly as the live one did. Most of the replay code exists to make that true.
    same way the [multiplayer save recovery](mp-save-recovery.md) save is made,
    so the match is not interrupted. The occupancy-list order, projectile damage and
    the match rules in force, which the save format does not keep, are captured in
-   the same frame. The save waits for
+   the same frame. The save waits 25 world updates, and then for a moment with
+   no unit between two steps, so that `PATH` is empty and v0.10.0 plays the
+   replay exactly too. On maps where someone is always walking it stops waiting
+   after 135 updates (3 seconds). A match started from a
+   [recovery map](recovery-saves.md) is recorded from its first update, and its
+   checkpoint is a copy of that map. The save also waits for
    a frame with no command in any lockstep queue - the local one
    (`NetGameMgr+0x10`) and every peer's (the `std::map` at `NetGameMgr+0x4c`,
    head node `+0x50`, queue pointer at node `+0x10`, `isnil` at `+0x15`) - and
@@ -305,12 +313,21 @@ exactly as the live one did. Most of the replay code exists to make that true.
    there, so an object freed during the save is never written to.
 
    The size of `PATH` says how many units the old save would have moved.
+
+   #### Computer-run estates
+
+   Only the host's game runs the estates nobody plays (`S2Governor::update`,
+   RVA `0x67190`). They choose building sites with the walking-region map, which
+   a match updates piece by piece and a load rebuilds, so a replay of the host's
+   recording could choose another site. In a networked match
+   `replayGovernors.cpp` therefore switches them off in the checkpoint, and the
+   commands they post are marked for playback to inject.
 2. **Command log.** A hook on the game's command admission records every
    command - human, remote, AI and system - with its job, its order within the
    job, where it came from, and the payload in the game's own wire encoding
    (each command class's own `serial(Stream&)`). Autonomous commands are kept
-   too: playback does not inject them, but they show whether the replay
-   re-derived them.
+   too: playback does not inject them (except those of the host's computer-run
+   estates, above), but they show whether the replay re-derived them.
 3. **Execution witness.** Hooks on both execution paths pair each admitted
    command with the job it actually ran in. In live multiplayer a command does
    not always run one job after it arrives: a packet arriving mid-job can run in
@@ -365,7 +382,8 @@ the last job whose timing is fully known, so everything kept is exact.
 1. **Detection.** A hook on `World::LoadGame` checks every load. If the save has
    a sidecar whose checkpoint hash matches the file being loaded, playback is
    armed before the load applies the multiplayer rules. Any other save loads
-   untouched.
+   untouched. The heap is zeroed while a replay loads, so it starts the same in a
+   game that has already played a match.
 2. **Injection.** Recorded human and remote commands are injected from a hook
    on the `call FUN_007676c0` inside NetGameMgr's job function (RVA
    `0x367a03`), which runs after the job's autonomous admissions and before its
@@ -472,6 +490,7 @@ survivors in the validation battle, but treat the counts as best-effort.
 | `src/replay/replayRecorder.*` | The command log arena (16 MB, while recording) and the checkpoint arm. |
 | `src/replay/choreCodec.*` | Reuses the game's own command codec to encode and rebuild commands. |
 | `src/replay/replayRetime.*` | Moves commands to their execution job; builds order plans. |
+| `src/replay/replayGovernors.*` | Switches the host's computer-run estates off in the checkpoint and marks what they post. |
 | `src/replay/replayPlayer.*` | Schedules and injects commands during playback; restores checkpoint state. |
 | `src/replay/prngGuard.*` | Records and restores the shared random cursor per simulation update. |
 | `src/replay/spectatorGuard.*` | Blocks viewer input during playback. |
@@ -521,7 +540,8 @@ replayed:
 Nothing else: no buffers (about 1 MB of static tables in all), no threads, no
 import-table writes. The recording buffers, the worker thread, the kill
 tracker's 1 MB ballista-flight table and the `GetAsyncKeyState` redirection
-exist only while a match is recorded or replayed.
+exist only while a match is recorded or replayed, and the zeroed heap's import
+redirection only while a replay or recovery map loads.
 
 ## Command origin
 
@@ -585,6 +605,7 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
 | MP job cadence / load's MP rules byte / frame pacer | `0x3679cc` / `0x2aec5` / `0x20e4e` | Offline MP timing for playback |
 | Simulation tick body: entry / sim end / sim done | `0x36aca0` / `0x36acf5` / `0x36acff` | Random cursor record / restore |
 | Main-loop update test | `0x21ea2` | Replay pause |
+| `S2Governor` vtable, `update` | `0x599ccc` (stock `0x67190`) | Mark commands of the host's computer-run estates |
 | Monastery constructor | `0x739ba` | Initialise an unsaved field (playback only) |
 | `allied(local, owner)` callers | `0x219e0` | Ally vision |
 | Actor damage sink, lethal branch | `0x386a7f` | Kill tracking |
@@ -605,10 +626,12 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
     a desync against every peer.
   - Up to v0.10.0 the checkpoint wrote to the live match (see
     [What the checkpoint save must not change](#what-the-checkpoint-save-must-not-change)).
-    Fixed in 0.11.0, not yet confirmed in a live match.
-- **v0.10.0 and older ignore the `PATH` section**, so a 0.11.0 recording played
-  there starts with rounded path progress and may drift. Nothing tells the
-  viewer.
+    Fixed in 0.11.0, and confirmed in recorded two-player matches.
+- **v0.10.0 and older ignore the `PATH` section**, so a 0.11.0 recording whose
+  `PATH` is not empty may drift there. Nothing tells the viewer.
+- A replay recorded by the host with v0.10.0 or older can drift when a
+  computer-run estate builds. A joining player's replay of the same match does
+  not. Single-player recordings still can.
 - The checkpoint save is blocking disk I/O on the game thread. In lockstep
   every peer waits for the slowest client, so a slow disk is a short hitch for
   the whole match. It has not been measured yet. (The periodic sidecar writes

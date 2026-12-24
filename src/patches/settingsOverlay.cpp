@@ -7,6 +7,7 @@
 #include "../core/overlayPanel.h"
 #include "../core/overlaySkin.h"
 #include "../core/overlayTheme.h"
+#include "../recovery/recoveryReplay.h"
 #include "../replay/replaySession.h"
 #include "../replay/replayViewer.h"
 #include "../replay/replayVision.h"
@@ -299,6 +300,10 @@ static int keepReplaysGet() { return replaySessionMaxReplays(); }
 
 static void keepReplaysSet(int v) { replaySessionSetMaxReplays(v); }
 
+static int keepRecoveryGet() { return recoveryReplayMaxSaves(); }
+
+static void keepRecoverySet(int v) { recoveryReplaySetMaxSaves(v); }
+
 static int recruitGet() { return shiftRecruitMultiplier(); }
 
 static void recruitSet(int v) { shiftRecruitSetMultiplier(v); }
@@ -502,6 +507,23 @@ static OptionRow s_optRows[] = {
      0,
      keepReplaysGet,
      keepReplaysSet,
+     neverFails,
+     iniPlain,
+     iniPlain,
+     false,
+     {}},
+    {"Recovery saves to keep",
+     "replay",
+     "MaxRecoverySaves",
+     OPTION_SLIDER,
+     RECOVERY_KEEP_MIN,
+     RECOVERY_KEEP_MAX,
+     1,
+     nullptr,
+     nullptr,
+     0,
+     keepRecoveryGet,
+     keepRecoverySet,
      neverFails,
      iniPlain,
      iniPlain,

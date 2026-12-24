@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### [Feature] - Continue a Multiplayer Match After a Crash
+
+- **What the issue was:** When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.
+- **What we changed:** If someone in the match was recording replays, you can save the match from the replay and carry on. Load the replay, open the replay panel (`]`) and click "Skip to end, save". Then host a multiplayer lobby, pick the map called "Recovery" with the date and the players' names, give out the castles and start. Buildings, troops, gold, date and match rules are as they were, and so are each player's auto-market settings and control groups. Not everyone has to be there: a castle nobody takes simply stands idle. Everyone in the lobby needs the same version of the patch, and computer players are not supported. The patch keeps your 5 newest recovery saves, which you can change in the settings panel.
+
+### [Fix] - The Host's Replays No Longer Go Wrong
+
+- **What the issue was:** On maps with estates nobody plays, a replay recorded by the host could put one of their buildings in a different place than in the real match, and slowly drift away from it.
+- **What we changed:** New replays play those buildings exactly as they were placed. Replays the host has already recorded can still go wrong, but another player's replay of the same match is fine.
+
 ### [Feature] - See Who a Multiplayer Match Is Waiting For
 
 - **What the issue was:** When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said "Waiting for players..." without saying who.

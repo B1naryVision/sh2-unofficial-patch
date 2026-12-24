@@ -674,9 +674,11 @@ the load, at VA `0x4c8c41`:
   vtable pointer at `+0xe8`, and the next `TunnelSetTargetChore` calls through
   the broken pointer (`0x7cd99d`).
 
-A live match cannot reach it (no saves in multiplayer); single player needs a
+A stock multiplayer match cannot reach it (no saves); single player needs a
 load of a tunnel with five engineers and an idle sixth, and it has never been
-reported. No stock fix is planned. For keyframes it is a confirmed source of
+reported. No stock fix is planned. A match started from a
+[recovery map](recovery-saves.md), and its replay, clear `+0x114` after the
+load (`recoverySettleBuildings`). For keyframes it is a confirmed source of
 post-load drift, and the first tunnel update runs on the first tick after the
 load, which matches run B leaving the bracket at job 11200. Keyframes now
 record `+0x114` per tunnel (building slot and id) at capture and write it back

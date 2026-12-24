@@ -3,6 +3,7 @@
 #include "../core/hook.h"
 #include "../core/readableMemory.h"
 #include "choreCodec.h"
+#include "replayGovernors.h"
 #include "replayOriginTables.h"
 #include "replayRecorder.h"
 #include "replayViewer.h"
@@ -606,7 +607,7 @@ static void appendCommandRecord(
     logged.originHint = origin;
     logged.schema = schema;
 
-    if (callerIsForeign(callerRva)) {
+    if (callerIsForeign(callerRva) || replayGovernorPosting()) {
         logged.flags |= REPLAY_FLAG_FOREIGN_CALLER;
     }
 

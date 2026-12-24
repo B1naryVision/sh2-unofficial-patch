@@ -6,7 +6,8 @@ Keeps each good's stock inside a `[min, max]` band by posting the Market's own
 buy/sell commands at the good's real market price — the same result as a player
 clicking Buy/Sell in the trade window, but automated. Thresholds are set through
 an **in-game editor** (toggled with a hotkey), not the ini, because what needs
-buying/selling changes throughout a match; they reset every game. The only ini
+buying/selling changes throughout a match; they reset every game, except that a
+[recovered match](recovery-saves.md) gives them back. The only ini
 key is the toggle hotkey — see [configuration.md](configuration.md).
 
 The feature has two halves: the **trade engine** (frame-tick evaluator that posts

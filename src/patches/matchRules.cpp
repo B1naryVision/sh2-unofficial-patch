@@ -125,12 +125,26 @@ static uint32_t s_proposedRankCap = RANK_CAP_NONE;
 static uint32_t s_activeRankCap = RANK_CAP_NONE;
 static uint32_t s_publishedRankCap = RANK_CAP_NONE;
 
+// A recovery map's rules, while one is picked in the lobby.
+static bool s_locked = false;
+static uint32_t s_lockedRules = 0;
+static uint32_t s_lockedRankCap = RANK_CAP_NONE;
+// A recovered match has just started and its rules are on, ahead of the first look
+// at its match screen, which must not take it for single player.
+static bool s_recovering = false;
+
 // RANK_CAP_LOWEST is 0, so the unsigned test needs only the upper bound.
 static bool rankCapValid(uint32_t rank) { return rank <= (uint32_t)RANK_CAP_HIGHEST; }
 
-// What the host offers for the next match: its options plus every fix, then only
-// what everyone in the lobby can run.
-static uint32_t hostProposal() { return (s_chosen | s_fixes) & handshakeCommonRules(); }
+// What the host offers for the next match: its options plus every fix, or the
+// recovered match's rules, then only what everyone in the lobby can run.
+static uint32_t hostProposal() {
+    const uint32_t wanted = s_locked ? s_lockedRules : s_chosen | s_fixes;
+
+    return wanted & handshakeCommonRules();
+}
+
+static uint32_t hostRankCap() { return s_locked ? s_lockedRankCap : s_chosenRankCap; }
 
 // Another player in the network session's peer table, the session signal that
 // does not depend on Steam.
@@ -395,7 +409,7 @@ static void refreshLobby() {
         proposed = hostProposal();
 
         if (proposed & RULE_RANK_CAP) {
-            rankCap = s_chosenRankCap;
+            rankCap = hostRankCap();
         }
 
         // Both keys are display only: the rules line is what commits the cap. No
@@ -466,7 +480,8 @@ static void matchRulesTick() {
     // run it.
     if (inGame && !s_wasInGame) {
         cleanFpu(refreshLobby);
-        s_solo = !s_inSteamLobby && !networkSession();
+        s_solo = !s_recovering && !s_inSteamLobby && !networkSession();
+        s_recovering = false;
     }
 
     if (!inGame) {
@@ -478,7 +493,7 @@ static void matchRulesTick() {
     // A match with nobody to stay in step with: a bug fix needs no agreement, so
     // every fix is simply on, and so is any option the player chose that is marked
     // for single player. Everywhere else outside a Steam lobby (the menus), vanilla.
-    if (s_solo || (!s_inSteamLobby && !inGame)) {
+    if (s_solo || (!s_inSteamLobby && !inGame && !s_recovering)) {
         uint32_t solo = 0;
 
         if (s_solo) {
@@ -510,6 +525,7 @@ static void matchRulesTick() {
         s_committed = false;
         s_posted = false;
         s_gameSeenMs = 0;
+        s_recovering = false;
     }
 
     s_wasInLobbyScreen = inLobby;
@@ -541,6 +557,7 @@ bool matchRulesSinglePlayer() { return !s_inSteamLobby && !networkSession(); }
 int matchRulesView(MatchRuleView *out, int max) {
     uint32_t common = handshakeCommonRules();
     uint32_t proposed = s_proposed;
+    uint32_t rankCap = s_proposedRankCap;
     bool solo = matchRulesSinglePlayer();
     int n = 0;
 
@@ -551,12 +568,19 @@ int matchRulesView(MatchRuleView *out, int max) {
         proposed = s_fixes | (s_chosen & s_soloOptions);
     }
 
+    // Read from the map file, which every player has, so it shows at once.
+    if (s_locked) {
+        proposed = s_lockedRules;
+        rankCap = s_lockedRankCap;
+    }
+
     for (int i = 0; i < RULE_COUNT && n < max; ++i) {
         out[n].label = RULES[i].label;
         out[n].fix = RULES[i].fix;
         out[n].everyoneSupports = (common & RULES[i].bit) != 0;
         out[n].proposed = (proposed & RULES[i].bit) != 0;
         out[n].multiplayerOnly = solo && !RULES[i].fix && !RULES[i].solo;
+        out[n].locked = s_locked;
         out[n].value = nullptr;
         out[n].widestValue = nullptr;
 
@@ -564,7 +588,7 @@ int matchRulesView(MatchRuleView *out, int max) {
             out[n].widestValue = rankCapName(4); // "Knight Bachelor"
 
             if (out[n].proposed) {
-                out[n].value = rankCapName((int)s_proposedRankCap);
+                out[n].value = rankCapName((int)rankCap);
             }
         }
 
@@ -580,6 +604,7 @@ int matchRulesView(MatchRuleView *out, int max) {
         out[n].value = peaceTimeLobbyValue();
         out[n].proposed = out[n].value != nullptr;
         out[n].multiplayerOnly = false;
+        out[n].locked = false;
         out[n].widestValue = peaceTimeWidestValue();
         ++n;
     }
@@ -592,6 +617,7 @@ int matchRulesView(MatchRuleView *out, int max) {
         out[n].value = turnBufferLobbyValue();
         out[n].proposed = out[n].value != nullptr;
         out[n].multiplayerOnly = false;
+        out[n].locked = false;
         out[n].widestValue = turnBufferWidestValue();
         ++n;
     }
@@ -680,7 +706,7 @@ bool matchRuleToggle(int index, bool back) {
         return stepExtraRow(index - RULE_COUNT, back);
     }
 
-    if (index < 0) {
+    if (index < 0 || s_locked) {
         return false;
     }
 
@@ -720,6 +746,21 @@ bool matchRuleToggle(int index, bool back) {
     s_proposed = hostProposal();
 
     return true;
+}
+
+void matchRulesLock(uint32_t rules, uint32_t rankCap) {
+    s_locked = true;
+    s_lockedRules = rules;
+    s_lockedRankCap = rankCap;
+}
+
+void matchRulesUnlock() { s_locked = false; }
+
+void matchRulesRecover(uint32_t rules, uint32_t rankCap) {
+    s_committed = true;
+    s_posted = true;
+    s_recovering = true;
+    setActive(rules & s_supported, rankCap);
 }
 
 void matchRulesCapture(MatchRulesState *out) {

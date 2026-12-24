@@ -33,6 +33,7 @@ SRCS = src/dllmain.cpp \
        src/core/maintChannel.cpp \
        src/core/chatCommand.cpp \
        src/core/steamLobby.cpp \
+       src/core/zeroedHeap.cpp \
        src/core/screens.cpp \
        src/core/d3dHook.cpp \
        src/proxy/d3d9Proxy.cpp \
@@ -86,12 +87,20 @@ SRCS = src/dllmain.cpp \
        src/patches/autoMarket/autoMarket.cpp \
        src/patches/autoMarket/overlay.cpp \
        src/patches/settingsOverlay.cpp \
+       src/recovery/recoveryFile.cpp \
+       src/recovery/recoveryLobby.cpp \
+       src/recovery/recoveryReplay.cpp \
+       src/recovery/recoverySave.cpp \
+       src/recovery/recoverySettings.cpp \
+       src/recovery/recoverySettingsText.cpp \
+       src/recovery/recoveryStart.cpp \
        src/replay/choreCodec.cpp \
        src/replay/keyframeSerial.cpp \
        src/replay/lagProbe.cpp \
        src/replay/prngGuard.cpp \
        src/replay/replayCommon.cpp \
        src/replay/replayFormat.cpp \
+       src/replay/replayGovernors.cpp \
        src/replay/replayKeyframes.cpp \
        src/replay/replayOrderSounds.cpp \
        src/replay/replayPlayer.cpp \
@@ -106,7 +115,7 @@ SRCS = src/dllmain.cpp \
        src/replay/seekProbe.cpp \
        src/replay/spectatorGuard.cpp
 
-HDRS = $(wildcard src/*.h src/core/*.h src/third_party/*.h src/proxy/*.h src/patches/*.h src/patches/endgameStats/*.h src/patches/autoMarket/*.h src/replay/*.h)
+HDRS = $(wildcard src/*.h src/core/*.h src/third_party/*.h src/proxy/*.h src/patches/*.h src/patches/endgameStats/*.h src/patches/autoMarket/*.h src/recovery/*.h src/replay/*.h)
 
 DEPLOY_PATH = /mnt/c/Games/Steam/steamapps/common/Stronghold\ 2/
 

@@ -170,28 +170,35 @@ Disclosed deliberately; all of it is visible in the public source.
    Source: src/core/hotkey.cpp, src/core/keybindWidget.cpp
 
 4. In multiplayer it exchanges small messages with the other players in the
-   same lobby or match: its version and supported match rules (written as
-   Steam lobby member data through the game's own steam_api.dll), and the
-   "!ping" chat command's latency probe. It opens no sockets of its own; it
+   same lobby or match: its version, supported match rules, and the player's
+   auto-market values and control groups (written as Steam lobby member data
+   through the game's own steam_api.dll), and the "!ping" chat command's
+   latency probe. It opens no sockets of its own; it
    calls the game's existing Steam and peer-transport functions, found with
    GetModuleHandleA + GetProcAddress on those already-loaded game modules.
    Source: src/core/steamLobby.cpp, src/patches/pingCommand.cpp,
-   src/patches/handshake.cpp
+   src/patches/handshake.cpp, src/recovery/recoverySettings.cpp
 
 5. It reads and writes sh2-unofficial-patch.ini beside itself, to persist the
    user's own settings. When the user switches on multiplayer replays, it
    writes replays (a .sh2 checkpoint save plus a .s2replay file) to
    Documents\Stronghold 2\Saves and deletes the oldest ones past a user-set
    limit. It deletes only replays whose .s2replay header identifies them as
-   recorded by this install, and nothing else.
-   Source: src/replay/replaySession.cpp
+   recorded by this install. When the user saves a match from a replay, it
+   writes a recovery map (.s2m) to Documents\Stronghold 2\Maps, with a limit
+   and a check of the same kind. If a host offers a recovery map whose name is
+   taken by an older recovery map from another host, the older one is deleted.
+   It deletes nothing else.
+   Source: src/replay/replaySession.cpp, src/recovery/recoverySave.cpp
 
 6. While a replay is playing back, it redirects GetAsyncKeyState in the import
    tables of the game executable and the game's dxrenderer.dll, so the
    recorded match is not disturbed by the viewer's keyboard. Only those two
    modules are touched, and the original pointers are written back when
-   playback ends.
-   Source: src/replay/spectatorGuard.cpp
+   playback ends. While a replay or recovery map loads, it likewise redirects
+   operator new in the executable and the game's dragonfly.dll, so that new
+   memory starts out zeroed.
+   Source: src/replay/spectatorGuard.cpp, src/core/zeroedHeap.cpp
 
 7. It installs an unhandled-exception filter, which saves an in-progress
    replay if the game crashes and then passes the crash on to the previous

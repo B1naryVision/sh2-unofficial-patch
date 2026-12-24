@@ -18,6 +18,7 @@ struct MatchRuleView {
     bool everyoneSupports; // every player in the lobby can run it
     bool proposed; // the host has it on for the next match
     bool multiplayerOnly; // a host option, shown outside multiplayer
+    bool locked; // a recovery map decides it, not the host
     const char *value; // a rule with a setting, when proposed: shown instead of "on"
     const char *widestValue; // a rule with a setting: its longest value, for layout
 };
@@ -37,6 +38,16 @@ bool matchRuleToggle(int index, bool back);
 
 // MatchRulesState::rankCap with RULE_RANK_CAP clear. Not 0: that is Freeman, a cap.
 static const uint32_t RANK_CAP_NONE = 0xffffffff;
+
+// A recovery map is picked in the lobby: its match goes on under the rules it was
+// played with, so they stand in for the host's choice and nobody can switch them.
+// Unlock when another map is picked. The host's own choice is kept throughout.
+void matchRulesLock(uint32_t rules, uint32_t rankCap);
+void matchRulesUnlock();
+
+// A recovered match runs its first update, at the same lockstep job on every
+// client: its rules are on from there, and no rules line is posted or listened to.
+void matchRulesRecover(uint32_t rules, uint32_t rankCap);
 
 // What a replay needs to run a match under the rules it was played with.
 struct MatchRulesState {

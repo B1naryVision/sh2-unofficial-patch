@@ -43,8 +43,9 @@ struct ReplayEventRecord {
 // bit 0: a stock codec payload follows this record.
 static const uint16_t REPLAY_FLAG_PAYLOAD = 1 << 0;
 // bit 1: the admitting caller is outside the executable, i.e. this command was
-// injected by our own DLL rather than originated by the game. Playback uses
-// this to tell a replayed command from a re-derived one.
+// injected by our own DLL rather than originated by the game, or it was posted by
+// a computer-run estate that is off in the checkpoint (replayGovernors.h). Playback
+// uses this to tell a replayed command from a re-derived one.
 static const uint16_t REPLAY_FLAG_FOREIGN_CALLER = 1 << 1;
 // bit 2: the codec produced no payload for this admission. Playback cannot
 // rebuild it.
@@ -104,19 +105,25 @@ enum ReplayArmState : uint32_t {
 // players, who are only certain once the match has settled. False = no save.
 typedef bool (*ReplayArmPathFn)(wchar_t *out, size_t cap);
 
-// Arms the recorder for the current match: after `delayFrames` frames, and on
-// the first frame with no command in the lockstep queue and no deferred
-// building placement, it asks `savePath` for the file, calls the game's own
-// SaveGame on it and starts the log in the same frame, so no admission can fall
-// between the checkpoint and the log. The checkpoint's tick becomes the
-// recording's epoch.
-bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayFrames);
+// Arms the recorder for the current match: after `delayUpdates` world updates, and on
+// the first frame with nobody between two steps, no command in the lockstep
+// queue and no deferred building placement, it asks `savePath` for the file,
+// calls the game's own SaveGame on it and starts the log in the same frame, so
+// no admission can fall between the checkpoint and the log. The checkpoint's
+// tick becomes the recording's epoch.
+bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayUpdates);
 void replayRecorderCancelAutoArm();
 
 // Advances a pending arm. The replay session calls it from its frame tick while
 // it is recording, and only then, so a stale arm can never fire in a later
 // match or during a playback.
 void replayRecorderFrame();
+
+// Arms a recovered match before its first update. `save` writes the checkpoint: the
+// recovery map the match was just loaded from. A save taken of it now would load
+// with its units in another order on their tiles, and play differently.
+typedef bool (*ReplayArmSaveFn)(const wchar_t *path);
+void replayRecorderArmNow(ReplayArmSaveFn save);
 
 ReplayArmState replayRecorderArmState();
 bool replayRecorderIsRecording();

@@ -86,6 +86,8 @@ the game has created a device to read a backbuffer size from
 | `[replay]` | `RecordMultiplayer` | `0` | Record every multiplayer match as a replay ([multiplayer-replays.md](multiplayer-replays.md)); experimental, off by default |
 | `[replay]` | `RecordSinglePlayer` | `0` | Also record single-player sessions |
 | `[replay]` | `MaxReplays` | `10` | Replays kept in the Saves folder, `1`–`99`; the oldest replays this install recorded are deleted to make room, ordinary saves never |
+| `[replay]` | `MaxRecoverySaves` | `5` | [Recovery maps](recovery-saves.md) made on this PC that are kept in the Maps folder, `1`–`99`; the oldest are deleted to make room; maps from other hosts and renamed ones do not count |
+| `[replay]` | `RecoverySeconds` | `30` | How long before the end of a replay **Skip to end, save** saves, `0`–`120`; set by the slider in the replay panel |
 | `[replay]` | `AllyVision` | `1` | While a replay plays, see every player's buildings and units as their allies would (interiors, hidden units, unsprung traps); `0` turns it off |
 | `[replay]` | `RecorderId` | generated | Written by the patch on first use; marks the replays this install recorded, so retention never deletes someone else's. Not meant to be edited |
 | `[recruitment]` | `RecruitmentShiftMultiplier` | `20` | Units queued per shift-click in barracks/mercenary post/monastery/engineers guild/siege camp ([shift-click-recruitment.md](shift-click-recruitment.md)); `0` or `1` disables (no hooks installed) |

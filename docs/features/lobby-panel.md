@@ -56,6 +56,12 @@ shown in single player. [Peace time](peace-time.md) has no bit and is never `una
 since only the host needs the patch for it. [Lag buffer](turn-buffer.md) reads `unavailable`
 unless everyone in the lobby can run it.
 
+### Recovery map
+
+With a [recovery map](recovery-saves.md) picked, the rules are the saved match's. The heading
+reads `Match rules (from the recovered match)`, every rule shows `on` or `off`, and nobody can
+switch them. Peace time and lag buffer stay the host's choice.
+
 ### Single player (Kingmaker)
 
 The Kingmaker setup screen is the same `ScenarioLobbyScreen`, so the panel shows there too.

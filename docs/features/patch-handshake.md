@@ -50,6 +50,10 @@ rules, added with `handshakeAddCapability`. They share the bit space and its nev
 but never appear in a rules line or a replay. So far there is one: `0x1000`, the
 [turn buffer](turn-buffer.md).
 
+A match can be continued from a [recovery map](recovery-saves.md) only when every member has
+the same version. During a match each client also shares its player's auto-market values and
+control groups under keys of their own (`sh2own0` to `sh2own10`), which only recovery reads.
+
 ---
 
 ## The game's lobby object

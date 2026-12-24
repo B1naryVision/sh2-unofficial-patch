@@ -52,6 +52,7 @@ static const char *RULE_OFF = "off";
 static const char *RULE_UNAVAILABLE = "unavailable";
 static const char *RULE_MP_ONLY = "multiplayer only";
 static const char *HOST_HINT = "Click a rule to change it; right-click steps back";
+static const char *RULES_HEAD_LOCKED = "Match rules (from the recovered match)";
 
 static const int MAX_RULES = 16;
 
@@ -150,7 +151,7 @@ static const char *statusText(Status status) {
 }
 
 static const char *ruleStateText(const MatchRuleView &rule) {
-    if (rule.multiplayerOnly) {
+    if (rule.multiplayerOnly && !rule.locked) {
         return RULE_MP_ONLY;
     }
 
@@ -158,7 +159,7 @@ static const char *ruleStateText(const MatchRuleView &rule) {
         return RULE_UNAVAILABLE;
     }
 
-    if (rule.fix) {
+    if (rule.fix && !rule.locked) {
         return RULE_FIX_ON;
     }
 
@@ -319,7 +320,7 @@ static void buildLayout() {
         panelH = s_layout.hintY + margin;
     }
 
-    if (s_content.ruleCount > 0 && s_content.localIsHost) {
+    if (s_content.ruleCount > 0 && s_content.localIsHost && !s_content.rules[0].locked) {
         panelW = maxInt(panelW, margin + hintW + margin);
         panelH = s_layout.hintY + s_layout.lineH + margin;
     }
@@ -390,7 +391,10 @@ static void paintPanel(HDC dc) {
     }
 
     overlaySkinDivider(dc, margin, s_panel.w - margin, s_layout.dividerY, s_content.scale);
-    overlayPanelText(dc, s_layout.nameX, s_layout.rulesHeadY, RULES_HEAD, THEME_HEAD);
+    overlayPanelText(
+        dc, s_layout.nameX, s_layout.rulesHeadY,
+        s_content.rules[0].locked ? RULES_HEAD_LOCKED : RULES_HEAD, THEME_HEAD
+    );
 
     for (int i = 0; i < s_content.ruleCount; ++i) {
         const MatchRuleView &rule = s_content.rules[i];
@@ -414,7 +418,7 @@ static void paintPanel(HDC dc) {
             switchable = true;
         }
 
-        if (switchable) {
+        if (switchable && !rule.locked) {
             OverlaySkinButton state = SKIN_BUTTON_NORMAL;
 
             if (rule.proposed) {
@@ -434,7 +438,7 @@ static void paintPanel(HDC dc) {
         overlayPanelText(dc, s_layout.ruleStateX, y, ruleStateText(rule), stateColor);
     }
 
-    if (s_content.localIsHost) {
+    if (s_content.localIsHost && !s_content.rules[0].locked) {
         overlayPanelText(dc, s_layout.nameX, s_layout.hintY, HOST_HINT, THEME_DIM);
     }
 }

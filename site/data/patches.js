@@ -237,6 +237,13 @@ const PATCHES = [
     how:"As host, click Lag buffer in the lobby panel to step through off, 1, 2 and 3 turns; right-click steps back. It shows as unavailable unless everyone in the lobby has a version of the patch with this option."
   },
   {
+    id:"recovery-saves", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"Continue a match after a crash",
+    was:"When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.",
+    now:"If someone in the match was recording replays, you can save the match from the replay and carry on in a new lobby, with buildings, troops, gold and match rules as they were. Not everyone has to be there: a castle nobody takes simply stands idle.",
+    how:"Switch on Multiplayer replays in the settings panel (Ctrl+Shift+O) before you play. After a crash, load the replay, press ] and click Skip to end, save. Then host a multiplayer lobby, pick the map called Recovery with the date and the players' names, give out the castles and start. Everyone in the lobby needs the same version of the patch, and computer players are not supported."
+  },
+  {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
     title:"Criminals stuck inside wheat farms and candle makers",
     was:"Wheat farmers and candle makers often get stuck inside their buildings, and when one turned to crime there the guards could not reach them, so the building had to be torn down.",
@@ -387,6 +394,8 @@ const PATCHES = [
    ================================================================== */
 const HISTORY = [
   { v:"next", date:"", items:[
+    "Continue a multiplayer match after a desync or crash, from its replay",
+    "Replays recorded by the host no longer drift on maps with estates nobody plays",
     "A notice names the player a frozen multiplayer match is waiting for",
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
     "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",
@@ -509,7 +518,8 @@ const SETTINGS = [
     ["WaitingNotice","1","Names the player a frozen multiplayer match is waiting for, at the top of the screen. 0 hides it."],
     ["RecruitmentShiftMultiplier","20","How many units a Shift-click queues. 0 turns the feature off."],
     ["RecordMultiplayer","0","1 records every multiplayer match as a replay you can watch from the Load menu."],
-    ["MaxReplays","10","How many of your own replays to keep. The oldest are deleted first; replays someone sent you are never touched."]
+    ["MaxReplays","10","How many of your own replays to keep. The oldest are deleted first; replays someone sent you are never touched."],
+    ["MaxRecoverySaves","5","How many matches saved from a replay to keep. The oldest are deleted first; ones from other hosts do not count."]
   ]}
 ];
 

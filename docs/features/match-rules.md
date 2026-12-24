@@ -170,6 +170,14 @@ These are edges, never levels, and never on `GameScreen` detaching:
 
 Every match is entered from the lobby, so the next match always starts vanilla.
 
+### Recovered matches
+
+A [recovery map](recovery-saves.md) carries the rules its match was played with. While one is
+picked they replace the host's choice in the proposal and cannot be switched
+(`matchRulesLock`). When the match starts, every client switches them on before the first
+update (`matchRulesRecover`): all of them read the same map file, so no rules line is needed,
+and none is posted or listened to. The start is refused if someone cannot run one of them.
+
 ### What does *not* work as a match signal
 
 `[0x1be6a30+0x48]` reads `2` in the main menu, the lobby and the match alike (three dumps),
