@@ -32,7 +32,7 @@
 ### [Feature] - Keys for Troop Formations
 
 - **What the issue was:** Changing the formation of your troops meant finding and clicking the Line, Column, Defensive Knot or Open Order button on the troop panel every time.
-- **What we changed:** Number pad 1 puts your selected troops into Line, 2 into Column, 3 into Defensive Knot and 4 into Open Order, exactly as the buttons do, and your troops answer with the same line. You can change the keys, or switch them off, in the settings panel. Only you need the patch.
+- **What we changed:** Number pad 1 puts your selected troops into Line, 2 into Column, 3 into Defensive Knot and 4 into Open Order, exactly as the buttons do: the matching button lights up and your troops answer with the same line. You can change the keys, or switch them off, in the settings panel. Only you need the patch.
 
 ### [Feature] - See Who a Multiplayer Match Is Waiting For
 

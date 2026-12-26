@@ -1,6 +1,6 @@
 # Formation Hotkeys (`Numpad1`–`Numpad4`)
 
-**Status:** Unreleased. Offsets verified statically against the Steam v1.5.0 exe; not yet playtested
+**Status:** Unreleased. Confirmed in game (playtest 2026-12-26), the lit panel button included
 **Affected version:** Stronghold 2 Steam v1.5.0
 **Patch type:** No game-code change. A frame-tick callback (`registerFrameTick`) polls four
 keys and calls the game's own formation poster through `thiscall`, as the Stop hotkey does
@@ -119,12 +119,32 @@ chat closed and the game window focused:
 
 1. `FormateTroops(&S2ActorHandler, *(int *)(base + 0x6e8c5c), class)`, with
    `class = base + RVA` of the formation object, or `0` for open order.
-2. The voice line, as the button plays it: `pickSpeaker` (`0x4efac0`), then the speaker's
+2. Light the matching button: `ButtonGroup::select(id)` on the panel's formation group (below).
+3. The voice line, as the button plays it: `pickSpeaker` (`0x4efac0`), then the speaker's
    voice virtual, **but only if that vtable slot holds the stock soldier implementation**
    (`0x4f51e0`, `0x4f5210`, `0x4f5240`, `0x4f5270`). An RTTI census of every class whose move
    voice (`+0x1dc`) is Soldier's or Knight's shows all 21 voiced soldier classes, Knight
    included, share these four. The stock button never needs the check because the troop
    panel is only up with troops selected; a key can be pressed with anything selected.
+
+### Lighting the button
+
+The four buttons are `Dragonfly::ToggleButton`s in a `Dragonfly::ButtonGroup` at
+`SubPanelTroops+0x65cc` (vtable `0x9f99f4`). On a click the *button* clears its group, sets its
+own lit byte (`+0xfc`, VA `0x7fdb3c`) and only then sends `0x68` to the panel, so calling the
+poster directly leaves the old button lit. The panel re-reads the real formation only in its
+refresh (`0x62f490`, called from `GameScreen`'s `Pane` slot 16 when the panel is opened): a
+majority vote over the selected units' clans (`0x4ee8c0`), then `ButtonGroup::select`.
+
+The hotkey calls that same `select` (`0x7fde10`, thiscall `(button id)`, `ret 4`). It writes the
+lit bytes of the old and new button and nothing else: the group's notify flag (`+0x18`) is only
+ever written as 0, so no message is sent and no second order posted. The whole refresh is not
+used because it also switches the attack-move toggles off, and because the order has not
+executed yet at that moment, so it would read the old formation.
+
+The panel is an inline member, `GameScreen+0x9ec08` (`gameScreenAddress()` in
+`core/screens.cpp`). Both vtables are checked before the call. The map editor's own troop panel
+(`EditorScreen+0x78134`) is left alone.
 
 The button's click sound is not played, matching the Stop hotkey.
 
@@ -133,7 +153,7 @@ The button's click sound is not played, matching the Stop hotkey.
 All or nothing, and nothing is registered on a mismatch:
 
 - `0x4f3360` starts with the SEH prologue `55 8b ec 6a ff`; `0x4efac0` with its stock bytes
-  (the same check `attackVoices.cpp` makes).
+  (the same check `attackVoices.cpp` makes); `0x7fde10` with its first 12 bytes.
 - Each button's `call` is an `e8` to `0x4f3360`, and 21 bytes earlier is
   `push <formation class>` whose operand equals `base + RVA` (rebuilt, since the operand is
   base-relocated), or `push ebx` 17 bytes earlier for open order. That proves the
@@ -145,6 +165,7 @@ All or nothing, and nothing is registered on a mismatch:
 | Local player slot | `0x6e8c5c` |
 | `FormateTroops` poster | `0xf3360` |
 | Speaker pick | `0xefac0` |
+| `ButtonGroup::select` | `0x3fde10` |
 | Button call sites (Line, Column, Knot, Open) | `0x22eb7f`, `0x22eb1b`, `0x22eab7`, `0x22ea53` |
 | Formation objects (Line, Column/Box, Knot) | `0x1cc135c`, `0x1cc13f8`, `0x1cc142c` |
 | Voice virtuals (Line, Column, Knot, Open) | `0xf51e0`, `0xf5210`, `0xf5270`, `0xf5240` |
@@ -170,9 +191,7 @@ hotkey suppressor (`hotkeySetSuppressor`) keeps the keys from posting live comma
 
 ## Notes
 
-- Untested in game so far. The first playtest should check each key against the panel's own
-  button: same formation, the button highlight following, and the voice line.
-- If the panel's highlighted button does not follow a key press, the highlight is held by the
-  panel rather than read back from the selection. The fix would be to dispatch the button's
-  own `0x68` message to the cached panel (as the attack-move hotkey does) instead of calling
-  the poster.
+- First playtest (2026-12-26): the keys change the formation, but the panel kept the old button
+  lit. Fixed by step 2 above and confirmed in a second playtest.
+- Dispatching the button's `0x68` message to the panel, which an earlier version of this note
+  suggested, would not have fixed it: the handler posts the order and never touches the button.

@@ -3,6 +3,7 @@
 #include "../core/frameTick.h"
 #include "../core/hotkey.h"
 #include "../core/keybindWidget.h"
+#include "../core/screens.h"
 #include <cstdint>
 #include <cstring>
 #include <windows.h>
@@ -18,12 +19,25 @@ static const uintptr_t FORMATE_TROOPS_RVA = 0xf3360;
 // The move poster's speaker choice: thiscall (out {Actor *, handle}), ret 4.
 static const uintptr_t PICK_SPEAKER_RVA = 0xefac0;
 
+// The troop panel and its formation buttons' radio group, both inline members.
+static const uintptr_t GAME_SCREEN_TROOP_PANEL = 0x9ec08;
+static const uintptr_t TROOP_PANEL_VTABLE_RVA = 0x5cd4cc; // SubPanelTroops
+static const uintptr_t PANEL_FORMATION_GROUP = 0x65cc;
+static const uintptr_t BUTTON_GROUP_VTABLE_RVA = 0x5f99f4; // Dragonfly::ButtonGroup
+
+// ButtonGroup::select: thiscall (button id), ret 4. Only changes which button
+// is lit; it sends no message, so no second order is posted.
+static const uintptr_t GROUP_SELECT_RVA = 0x3fde10;
+
 static const uint8_t SEH_PROLOGUE[5] = {0x55, 0x8b, 0xec, 0x6a, 0xff};
 static const uint8_t PICK_SPEAKER_STOCK[9] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x2c, 0x83, 0xc8, 0xff};
+static const uint8_t GROUP_SELECT_STOCK[12] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x20,
+                                               0x56, 0x8b, 0xf1, 0x8b, 0x4e, 0x08};
 
 struct FormationDef {
     const char *iniKey;
     Hotkey def;
+    int buttonId;
     // The button's `call FormateTroops` site in SubPanelTroops::handleCommand.
     uintptr_t buttonCallRva;
     // The formation class object (Dragonfly::Class) the button passes; 0 for
@@ -35,11 +49,12 @@ struct FormationDef {
     uintptr_t voiceRva;
 };
 
+// LineFormation, BoxFormation (the "Column" button), KnotFormation, none.
 static const FormationDef FORMATIONS[FORMATION_COUNT] = {
-    {"FormationLine", {VK_NUMPAD1, 0}, 0x22eb7f, 0x1cc135c, 0x1f0, 0xf51e0}, // LineFormation
-    {"FormationColumn", {VK_NUMPAD2, 0}, 0x22eb1b, 0x1cc13f8, 0x1f4, 0xf5210}, // BoxFormation
-    {"FormationKnot", {VK_NUMPAD3, 0}, 0x22eab7, 0x1cc142c, 0x1fc, 0xf5270}, // KnotFormation
-    {"FormationOpen", {VK_NUMPAD4, 0}, 0x22ea53, 0, 0x1f8, 0xf5240},
+    {"FormationLine", {VK_NUMPAD1, 0}, 0x1dc4, 0x22eb7f, 0x1cc135c, 0x1f0, 0xf51e0},
+    {"FormationColumn", {VK_NUMPAD2, 0}, 0x1dc3, 0x22eb1b, 0x1cc13f8, 0x1f4, 0xf5210},
+    {"FormationKnot", {VK_NUMPAD3, 0}, 0x1dc2, 0x22eab7, 0x1cc142c, 0x1fc, 0xf5270},
+    {"FormationOpen", {VK_NUMPAD4, 0}, 0x1dc1, 0x22ea53, 0, 0x1f8, 0xf5240},
 };
 
 struct ActorRef {
@@ -52,6 +67,7 @@ typedef void(__attribute__((thiscall)) * FormateTroopsFn)(
 );
 typedef ActorRef *(__attribute__((thiscall)) * PickSpeakerFn)(void *handler, ActorRef *out);
 typedef void(__attribute__((thiscall)) * VoiceFn)(const void *actor);
+typedef void(__attribute__((thiscall)) * GroupSelectFn)(void *group, int buttonId);
 
 static uintptr_t s_base = 0;
 static Hotkey s_hotkeys[FORMATION_COUNT];
@@ -80,6 +96,26 @@ static void playFormationVoice(void *handler, const FormationDef &f) {
     ((VoiceFn)voice)(speaker.actor);
 }
 
+// A click lights the button before the panel handles it, so the panel never does
+// it itself; it only re-reads the formation when it is opened.
+static void lightFormationButton(const FormationDef &f) {
+    uintptr_t screen = gameScreenAddress();
+
+    if (!screen) {
+        return;
+    }
+
+    uintptr_t panel = screen + GAME_SCREEN_TROOP_PANEL;
+    uintptr_t group = panel + PANEL_FORMATION_GROUP;
+
+    if (*(const uintptr_t *)panel != s_base + TROOP_PANEL_VTABLE_RVA ||
+        *(const uintptr_t *)group != s_base + BUTTON_GROUP_VTABLE_RVA) {
+        return;
+    }
+
+    ((GroupSelectFn)(s_base + GROUP_SELECT_RVA))((void *)group, f.buttonId);
+}
+
 static void triggerFormation(const FormationDef &f) {
     int playerSlot = *(int *)(s_base + LOCAL_SLOT_RVA);
 
@@ -96,6 +132,7 @@ static void triggerFormation(const FormationDef &f) {
 
     FormateTroopsFn formate = (FormateTroopsFn)(s_base + FORMATE_TROOPS_RVA);
     formate(handler, playerSlot, formationClass);
+    lightFormationButton(f);
     playFormationVoice(handler, f);
 }
 
@@ -163,6 +200,13 @@ static bool exeMatches() {
     if (memcmp(
             (const void *)(s_base + PICK_SPEAKER_RVA), PICK_SPEAKER_STOCK,
             sizeof(PICK_SPEAKER_STOCK)
+        ) != 0) {
+        return false;
+    }
+
+    if (memcmp(
+            (const void *)(s_base + GROUP_SELECT_RVA), GROUP_SELECT_STOCK,
+            sizeof(GROUP_SELECT_STOCK)
         ) != 0) {
         return false;
     }

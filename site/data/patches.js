@@ -295,7 +295,7 @@ const PATCHES = [
     id:"formation-hotkeys", cat:"controls", kind:"feature", version:"next", mp:"solo",
     title:"Keys for troop formations",
     was:"Putting troops into Line, Column, Defensive Knot or Open Order meant finding and clicking the right button on the troop panel every time.",
-    now:"One key for each formation puts your selected troops into it, exactly as the button does, and they answer with the same line.",
+    now:"One key for each formation puts your selected troops into it, exactly as the button does: the button lights up and they answer with the same line.",
     how:"Press 1 on the number pad for Line, 2 for Column, 3 for Defensive Knot and 4 for Open Order (Num Lock on). No number pad? Change them to any keys, in game, with Ctrl+Shift+O."
   },
   {

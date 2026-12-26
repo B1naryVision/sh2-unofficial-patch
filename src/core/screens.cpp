@@ -19,3 +19,7 @@ static bool screenUp(uintptr_t pointerRva) {
 bool lobbyScreenUp() { return screenUp(LOBBY_SCREEN_PTR_RVA); }
 
 bool gameScreenUp() { return screenUp(GAME_SCREEN_PTR_RVA); }
+
+uintptr_t gameScreenAddress() {
+    return *(uintptr_t *)((uintptr_t)GetModuleHandleA(NULL) + GAME_SCREEN_PTR_RVA);
+}
