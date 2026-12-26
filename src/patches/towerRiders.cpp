@@ -55,6 +55,21 @@ static const uintptr_t SET_POSITION_RVA = 0x389080;
 static const uintptr_t OPERATOR_NEW_IAT_RVA = 0x500240;
 static const uintptr_t ROTY_IAT_RVA = 0x5007c0;
 static const uintptr_t GOTO_LOCATION_VT_RVA = 0x5f4738;
+static const uintptr_t SCRIPT_ACTION_VT_RVA = 0x5f47b0;
+
+// The rider fix. S2Actor::handleMessage, thrown script 0xbc4 step 0, calls the
+// flight launch here (its only caller), and vtable +0x170 is "can attack this
+// building" (thiscall, 3 args, ret 0xc), asked by orders, the cursor and
+// Soldier::attackBuilding before it clears the action stack.
+static const uintptr_t LAUNCH_SITE_RVA = 0xeb28a;
+static const uintptr_t LAUNCH_RVA = 0xe3670;
+static const uintptr_t VT_CAN_ATTACK_BUILDING = 0x170;
+static const uintptr_t CAN_ATTACK_BUILDING_RVAS[] = {
+    0xe5230, // most actors: the caller's own answer
+    0x175ba0, // Outlaw: always
+    0x111a80, // Thief: only the buildings it steals from
+};
+static const uintptr_t NEVER_ATTACKS_BUILDING_RVA = 0xfda80; // ranged classes
 static const uintptr_t TOWER_SMALL_VT_RVA = 0x5c18a4;
 static const uintptr_t TOWER_LARGE_VT_RVA = 0x5c1c4c;
 static const uintptr_t KNIGHT_VT_RVA = 0x5ac234;
@@ -110,6 +125,9 @@ static const uintptr_t TOWER_DESTROYED = 0x342;
 static const uintptr_t PLAYER_UNITS = 0x674;
 static const uintptr_t GOTO_TARGET_X = 0x24;
 static const uintptr_t GOTO_TARGET_Z = 0x28;
+static const uintptr_t ACTION_FLAGS = 0x18;
+static const uintptr_t SCRIPT_ID = 0x24;
+static const uintptr_t ACTOR_MASK_CACHE = 0x16c;
 
 static const uintptr_t CHORE_CLAN = 0x8;
 static const uintptr_t CHORE_CLAN_ID = 0xc;
@@ -149,6 +167,7 @@ static const uint8_t PROLOGUE_SEH[5] = {0x55, 0x8b, 0xec, 0x6a, 0xff};
 static const uint8_t PROLOGUE_CAN_ATTACK[7] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x0c, 0x83};
 static const uint8_t PROLOGUE_IS_ENEMY[8] = {0x55, 0x8b, 0xec, 0x56, 0x8b, 0x75, 0x0c, 0x57};
 static const uint8_t PROLOGUE_EXECUTE[6] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x08};
+static const uint8_t PROLOGUE_LAUNCH[7] = {0x55, 0x8b, 0xec, 0xd9, 0x45, 0x0c, 0x56};
 
 typedef void *(__attribute__((thiscall)) * ResolveFn)(
     void *mgr, void *cls, uint32_t index, uint32_t gen
@@ -176,6 +195,9 @@ typedef void(__attribute__((thiscall)) * ExecuteFn)(void *chore);
 typedef bool(__attribute__((thiscall)) * ThinkFn)(void *tower);
 typedef uint32_t(__attribute__((thiscall)) * CanAttackFn)(void *handler, void *actor, uint32_t id);
 typedef void(__attribute__((thiscall)) * HoverTargetFn)(void *handler, void *actor, uint32_t id);
+typedef bool(__attribute__((thiscall)) * CanAttackBuildingFn)(
+    void *unit, uint32_t allowed, uint32_t building, uint32_t buildingId
+);
 
 struct DeckSpec {
     float height;
@@ -187,6 +209,10 @@ static bool s_ready = false;
 static bool s_enabled = false;
 static bool s_dismountInstalled = false;
 static Hotkey s_dismountKey = {'U', 0};
+
+static bool s_fixReady = false;
+static bool s_fixEnabled = false;
+static uint32_t s_canAttackBuildingStock[FOOT_SOLDIER_COUNT]; // 0: slot left alone
 
 static uintptr_t rva(uintptr_t offset) { return s_base + offset; }
 
@@ -887,6 +913,159 @@ static void writeDword(uintptr_t address, uint32_t value) {
 
 static void retargetCall(uintptr_t site, uintptr_t target) {
     writeDword(site + 1, (uint32_t)(target - (site + 5)));
+}
+
+// Seating took the "accepts a move" bit off the rider's base script. A thrown
+// rider that survives the landing gets it back, or it would refuse every order.
+static void restoreMoveOrders(uint8_t *unit) {
+    DefaultFlagsFn defaultFlags = *(DefaultFlagsFn *)(vtableOf(unit) + VT_DEFAULT_FLAGS);
+    const uint32_t flags = defaultFlags(unit);
+    const uint32_t seated = flags & ~ACCEPTS_MOVE;
+    uint8_t *const *action = *(uint8_t *const *const *)(unit + ACTOR_ACTIONS);
+    uint8_t *const *end = *(uint8_t *const *const *)(unit + ACTOR_ACTIONS + 4);
+
+    for (; action && action < end; ++action) {
+        uint8_t *a = *action;
+
+        if (!a || vtableOf(a) != rva(SCRIPT_ACTION_VT_RVA) || *(const uint32_t *)(a + SCRIPT_ID)) {
+            continue;
+        }
+
+        if (*(const uint32_t *)(a + ACTION_FLAGS) == seated) {
+            *(uint32_t *)(a + ACTION_FLAGS) = flags;
+        }
+    }
+
+    *(int32_t *)(unit + ACTOR_MASK_CACHE) = -1;
+}
+
+// A lethal hit's thrown script launches the unit from where it stands, but slot
+// 17 puts a rider back on its seat every tick, so the flight never moves and the
+// unit lies on the deck. Leaving the seat at the launch lets the stock flight,
+// landing and fall damage run. Simulation: called from the unit's own script.
+extern "C" {
+uintptr_t g_towerRidersLaunch = 0;
+void towerRidersThrown(uint8_t *unit);
+void towerRidersLaunchHook();
+}
+
+void towerRidersThrown(uint8_t *unit) {
+    if (!s_fixEnabled || unit[RIDER_FLAG] == 0) {
+        return;
+    }
+
+    unit[RIDER_FLAG] = 0;
+    *(uint32_t *)(unit + RIDER_CARRIER_ID) = 0;
+    *(uint8_t **)(unit + RIDER_CARRIER) = nullptr;
+    restoreMoveOrders(unit);
+}
+
+// thiscall (actor, 8 stack args), ret 0x20, like the launch it stands in front of.
+__declspec(naked) void towerRidersLaunchHook() {
+    __asm__ volatile("pushl %ecx\n\t"
+                     "pushl %ecx\n\t"
+                     "call _towerRidersThrown\n\t"
+                     "addl $4, %esp\n\t"
+                     "popl %ecx\n\t"
+                     "jmp *_g_towerRidersLaunch\n\t");
+}
+
+// A rider cannot reach a building from its seat, but the stock answer ignores
+// height, so melee riders struck any building beside the tower. Saying no here
+// also keeps Soldier::attackBuilding from replacing the rider's base script.
+static bool __attribute__((thiscall))
+riderCanAttackBuilding(uint8_t *unit, uint32_t allowed, uint32_t building, uint32_t buildingId) {
+    const uint32_t vtable = vtableOf(unit);
+
+    for (int i = 0; i < FOOT_SOLDIER_COUNT; ++i) {
+        if (!s_canAttackBuildingStock[i] || vtable != rva(FOOT_SOLDIER_VT_RVAS[i])) {
+            continue;
+        }
+
+        if (s_fixEnabled && unit[RIDER_FLAG] != 0) {
+            return false;
+        }
+
+        CanAttackBuildingFn stock = (CanAttackBuildingFn)s_canAttackBuildingStock[i];
+        return stock(unit, allowed, building, buildingId);
+    }
+
+    return false;
+}
+
+static bool knownCanAttackBuilding(uint32_t function) {
+    const int count = sizeof(CAN_ATTACK_BUILDING_RVAS) / sizeof(CAN_ATTACK_BUILDING_RVAS[0]);
+
+    for (int i = 0; i < count; ++i) {
+        if (function == (uint32_t)rva(CAN_ATTACK_BUILDING_RVAS[i])) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool installTowerRiderFix() {
+    s_base = exeBase();
+
+    const uint8_t *site = (const uint8_t *)rva(LAUNCH_SITE_RVA);
+    int32_t rel = 0;
+    memcpy(&rel, site + 1, sizeof(rel));
+
+    if (site[0] != 0xe8 || (uintptr_t)site + 5 + rel != rva(LAUNCH_RVA) ||
+        !bytesAre(LAUNCH_RVA, PROLOGUE_LAUNCH, sizeof(PROLOGUE_LAUNCH))) {
+        return false;
+    }
+
+    uint32_t stock[FOOT_SOLDIER_COUNT];
+
+    for (int i = 0; i < FOOT_SOLDIER_COUNT; ++i) {
+        const uint32_t slot =
+            *(const uint32_t *)(rva(FOOT_SOLDIER_VT_RVAS[i]) + VT_CAN_ATTACK_BUILDING);
+
+        if (slot == (uint32_t)rva(NEVER_ATTACKS_BUILDING_RVA)) {
+            stock[i] = 0;
+        } else if (knownCanAttackBuilding(slot)) {
+            stock[i] = slot;
+        } else {
+            return false;
+        }
+    }
+
+    memcpy(s_canAttackBuildingStock, stock, sizeof(stock));
+    g_towerRidersLaunch = rva(LAUNCH_RVA);
+    s_fixReady = true;
+
+    return true;
+}
+
+// Called on the simulation thread only, like towerRidersSetEnabled.
+void towerRiderFixSetEnabled(bool enabled) {
+    if (!s_fixReady || enabled == s_fixEnabled) {
+        return;
+    }
+
+    for (int i = 0; i < FOOT_SOLDIER_COUNT; ++i) {
+        if (!s_canAttackBuildingStock[i]) {
+            continue;
+        }
+
+        uint32_t value = s_canAttackBuildingStock[i];
+
+        if (enabled) {
+            value = (uint32_t)(uintptr_t)riderCanAttackBuilding;
+        }
+
+        writeDword(rva(FOOT_SOLDIER_VT_RVAS[i]) + VT_CAN_ATTACK_BUILDING, value);
+    }
+
+    if (enabled) {
+        retargetCall(rva(LAUNCH_SITE_RVA), (uintptr_t)towerRidersLaunchHook);
+    } else {
+        retargetCall(rva(LAUNCH_SITE_RVA), rva(LAUNCH_RVA));
+    }
+
+    s_fixEnabled = enabled;
 }
 
 bool installTowerRiders() {

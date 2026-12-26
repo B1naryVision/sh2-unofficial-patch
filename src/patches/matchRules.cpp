@@ -18,6 +18,7 @@
 #include "peaceTime.h"
 #include "rangedWalkGuard.h"
 #include "rankCap.h"
+#include "thrownFlightGuard.h"
 #include "towerRiders.h"
 #include "turnBuffer.h"
 #include "unitCapRaise.h"
@@ -83,6 +84,10 @@ static const Rule RULES[] = {
      moatTileGuardSetEnabled, false},
     {RULE_DISEASE_WANDER_FIX, "Disease wander crash fix", true, nullptr, installDiseaseWanderGuard,
      diseaseWanderGuardSetEnabled, false},
+    {RULE_THROWN_FLIGHT_FIX, "Stuck-in-air fix", true, nullptr, installThrownFlightGuard,
+     thrownFlightGuardSetEnabled, false},
+    {RULE_TOWER_RIDER_FIX, "Tower rider fix", true, nullptr, installTowerRiderFix,
+     towerRiderFixSetEnabled, false},
     {RULE_BALLISTA_AUTOFIRE, "Ballista auto-fire", false, "BallistaAutoFire",
      installBallistaAutoFire, ballistaAutoFireSetEnabled, false},
     {RULE_NO_MARKET, "No market", false, "NoMarket", installNoMarket, noMarketSetEnabled, false},

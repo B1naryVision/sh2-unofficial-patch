@@ -54,7 +54,7 @@ static const char *RULE_MP_ONLY = "multiplayer only";
 static const char *HOST_HINT = "Click a rule to change it; right-click steps back";
 static const char *RULES_HEAD_LOCKED = "Match rules (from the recovered match)";
 
-static const int MAX_RULES = 16;
+static const int MAX_RULES = 24;
 
 enum Status { STATUS_WAITING, STATUS_EVERYONE, STATUS_NOT_EVERYONE, STATUS_SINGLE_PLAYER };
 

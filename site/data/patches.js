@@ -212,7 +212,7 @@ const PATCHES = [
     id:"tower-riders", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"all", optIn:true,
     title:"Troops ride siege towers",
     was:"Troops could only get on a siege tower once it was pushed against a wall, so archers could not ride one into battle and shoot from the top while it rolled forward.",
-    now:"Foot soldiers can board your own siege towers, up to 25 per tower. They ride on top, move with the tower and fight from there, stay on when it docks against a wall, and come down behind it when you tell them to. If the tower is destroyed, they fall off.",
+    now:"Foot soldiers can board your own siege towers, up to 25 per tower. They ride on top, move with the tower and fight from there, stay on when it docks against a wall, and come down behind it when you tell them to. If the tower is destroyed, they fall off, and a soldier knocked over by a ballista or catapult flies off it. Troops on a tower never attack buildings, which they could not reach from up there.",
     how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press U with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
@@ -263,6 +263,12 @@ const PATCHES = [
     title:"Archers that ignore move orders in a fight",
     was:"Archers, crossbowmen and axe throwers in a fight often ignored a move order and kept shooting, even when ordered away from the enemy, so it took several clicks to get them all moving.",
     now:"Ranged troops keep to a move order until they arrive, then pick targets as before. It is always on in single player, and on in any multiplayer match where every player has the patch."
+  },
+  {
+    id:"stuck-in-air", cat:"controls", kind:"fix", version:"next", mp:"all",
+    title:"Thrown troops no longer hang in the air",
+    was:"A soldier thrown through the air by a ballista or catapult hit, and told to stop before he landed, stayed floating in the air for the rest of the match. Nothing could kill him, and he could still attack buildings below him.",
+    now:"A thrown soldier always comes down, whatever order he is given in the air, and the fall decides whether he lives as usual. It is always on in single player, and on in any multiplayer match where every player has the patch."
   },
   {
     id:"attack-voices", cat:"controls", kind:"improvement", version:"0.9.0", mp:"solo",
@@ -409,7 +415,9 @@ const HISTORY = [
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
     "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",
     "The lobby panel shows your ping to each player before the match starts",
-    "The multiplayer list now shows hosts from all over the world, not just nearby ones"
+    "The multiplayer list now shows hosts from all over the world, not just nearby ones",
+    "Troops riding a siege tower fly off when a ballista or catapult knocks them over, and no longer attack buildings from the deck",
+    "Troops thrown through the air by a hit always come down, even when told to stop in mid-air"
   ]},
   { v:"0.10.0", date:"", items:[
     "Gold and honour by source now end with a total, in the end-of-game statistics and the replay panel",

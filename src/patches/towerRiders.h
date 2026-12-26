@@ -13,6 +13,12 @@ bool installTowerRiders();
 // Simulation thread only.
 void towerRidersSetEnabled(bool enabled);
 
+// The rider fix, an automatic match fix of its own: a rider thrown by a hit
+// leaves its seat and flies, and a rider never attacks a building. It acts on
+// riders only, so it changes nothing while the option is off.
+bool installTowerRiderFix();
+void towerRiderFixSetEnabled(bool enabled);
+
 // Live binding of the Dismount hotkey, for the settings overlay.
 Hotkey towerRidersDismountBinding();
 void towerRidersSetDismountBinding(const Hotkey &hk);

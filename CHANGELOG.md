@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### [Fix] - Troops on Siege Towers Fly Off When Hit
+
+- **What the issue was:** With troops riding a siege tower, a soldier knocked over by a ballista bolt or a catapult stone stayed on top of the tower, lying down, instead of flying off. Swordsmen and other close-combat troops on a tower could also hit enemy buildings next to it, which they could never reach from up there.
+- **What we changed:** A soldier knocked off the tower now flies off and lands beside it, and if he survives the fall he gets up and takes orders again. Troops riding a tower no longer attack buildings. It is always on in single player, and on in any multiplayer match where every player has this version of the patch; with someone on an older version, towers work as before.
+
+### [Fix] - Troops Thrown by a Hit No Longer Hang in the Air
+
+- **What the issue was:** A soldier thrown through the air by a ballista or catapult hit, and told to stop before he landed, stayed floating in the air for the rest of the match. Nothing could kill him, and he could still attack buildings below him.
+- **What we changed:** A thrown soldier now always comes down, whatever order he is given in the air, and the fall decides whether he lives as usual. A soldier already stuck in the air in a saved game comes down when the game is loaded. It is always on in single player, and on in any multiplayer match where every player has the patch.
+
 ### [Feature] - Continue a Multiplayer Match After a Crash
 
 - **What the issue was:** When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.

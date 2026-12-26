@@ -68,6 +68,7 @@ SRCS = src/dllmain.cpp \
        src/patches/attackVoices.cpp \
        src/patches/moatTileGuard.cpp \
        src/patches/diseaseWanderGuard.cpp \
+       src/patches/thrownFlightGuard.cpp \
        src/patches/endgameStats.cpp \
        src/patches/endgameStats/unitTracker.cpp \
        src/patches/endgameStats/killTracker.cpp \

@@ -1,7 +1,9 @@
 # Troops Ride Siege Towers (match rule)
 
 **Status:** Added in v0.10.0. Rule bit `RULE_TOWER_RIDERS` (`0x400`), host option, also available
-in single player from the player's own `[matchrules] TowerRiders` choice.
+in single player from the player's own `[matchrules] TowerRiders` choice. The rider fix (thrown
+riders fly off, riders never attack buildings) is unreleased, an automatic match fix with its own
+bit `RULE_TOWER_RIDER_FIX` (`0x4000`); see [The rider fix](#the-rider-fix). Not yet playtested.
 
 Foot soldiers can board their own player's siege tower, ride on its deck while it moves,
 fight from there, stay on when it docks, and come down only when told to. The investigation
@@ -23,6 +25,10 @@ Addresses are VAs at ImageBase `0x400000` unless marked as RVAs.
   the bridge; with only some of its riders selected, just those.
 - **Tower destroyed:** riders fall off where they sat and take damage, by the stock code
   (see "What SH2 already does").
+- **Hit by a ballista or a catapult:** a rider the hit throws flies off the tower like any
+  thrown unit, lands, and gets up or dies (the rider fix).
+- **Buildings:** riders never attack a building; they cannot reach one from the deck (the
+  rider fix).
 
 Who can board: every `Soldier` class that walks. That is Archer, ArmedPeasant, Assassin,
 AxeThrower, Berserker, BoatWarrior, Crossbowman, Engineer, Knight (only on foot), Ladderman,
@@ -176,6 +182,62 @@ of that tower when there is one and otherwise at any of its riders. The poster s
 selection first, so the executor sees exactly what was selected. It does nothing while the
 rule is off.
 
+## The rider fix
+
+Two bugs of the first build, both fixed under one automatic match fix, `RULE_TOWER_RIDER_FIX`
+(`0x4000`, `installTowerRiderFix` / `towerRiderFixSetEnabled` in `towerRiders.cpp`). It is a bit of
+its own because it changes how riders simulate: a 0.10.0 player still advertises `0x400` alone,
+so a mixed lobby agrees on `0x400` without `0x4000` and both clients run the first build's riders,
+and old replays replay without it. It acts on riders only (rider flag `+0x24b` set), so with the
+option off it changes nothing.
+
+### A thrown rider stayed on the deck, lying down
+
+A lethal ballista or catapult hit throws the unit: script `0xbc4` launches it from where it
+stands and flies it each tick until it lands (see [stuck-in-air.md](../bugs/stuck-in-air.md) for
+the script). For a rider, slot 17 (`0x4e5c70`) puts it back on its seat every tick, so the flight
+never got anywhere and the unit stayed on the deck in the thrown pose.
+
+The launch `0x4e3670` has one caller, `call` at VA `0x4eb28a` (RVA `0xeb28a`) in step 0. While the
+fix is on that call goes to the naked `towerRidersLaunchHook`, which calls `towerRidersThrown`
+with the unit and then jumps to `0x4e3670` with the stack untouched (8 arguments, `ret 0x20`).
+For a rider, `towerRidersThrown` clears the rider flag and the carrier handle (`+0x25c/+0x260`),
+so the flight, landing and fall damage are all stock. The launch's own arguments were taken from
+the unit's position, its seat, so it flies off from the deck height.
+
+A thrown unit can survive the landing (`0x4ce3e0`). Seating took the "accepts a move" bit off the
+rider's base script, which would leave a survivor refusing every order, so every
+`ScriptAction` id 0 on the unit's stack whose flags are the default (vtable `+0x228`) minus `0x80`
+gets the default back, and the cached mask `+0x16c` is reset to `-1`.
+
+### Melee riders struck buildings they could not reach
+
+vtable `+0x170` answers "can this unit attack this building?" (thiscall `(allowed, building,
+handle)`, `ret 0xc`). For most classes it is `0x4e5230`, which returns `allowed` unchanged: no
+range, no height. It is asked by the clan's building attack (`0x59a330`, before calling
+`attackBuilding`), by the order and cursor code on `S2ActorHandler`, and first of all by
+`Soldier::attackBuilding` (`0x4f5b70`, slot `+0x1a0`), which then tests only whether the building
+can be reached over the ground from the unit's tile. A rider's tile is the ground under the
+tower, so melee riders attacked any building beside it. `attackBuilding` also clears the action
+stack and pushes a base script with the default flags, so a rider ordered to attack a building
+lost its order refusal as well.
+
+While the fix is on, `+0x170` in the vtable of every boardable class holds `riderCanAttackBuilding`,
+which answers no for a rider and otherwise calls the class's stock function with the same
+arguments. Stock values at install, by census of the 18 classes:
+
+| Value | Classes |
+| --- | --- |
+| `0x4e5230` (returns `allowed`) | ArmedPeasant, Assassin, Berserker, BoatWarrior, Knight, Ladderman, Maceman, Monk, Pikeman, Spearman, Swordsman, WarriorMonk |
+| `0x575ba0` (always yes) | Outlaw |
+| `0x511a80` (only a building of class type `0x10`) | Thief |
+| `0x4fda80` (always no) | Archer, AxeThrower, Crossbowman, Engineer: left alone |
+
+Install refuses the fix if any slot holds anything else.
+
+Melee riders still take attack orders on units: the stock walk to the target is held on the seat
+by slot 17, so they do not reach a unit on the ground. Not changed.
+
 ## Install and switching
 
 `installTowerRiders` writes nothing. It verifies all six sites and the prologue of every
@@ -193,6 +255,13 @@ game thread, writes or restores all six.
 | `0x2316d9` | `e8` to `base+0xf0af0` | `e8` to `hoverTarget` |
 | `0xf1b4b` | `e8` to `base+0x21a30` | `e8` to `towerRidersPickRelation` |
 
+The rider fix switches separately, through `towerRiderFixSetEnabled`:
+
+| Site (RVA) | Stock | While on |
+| --- | --- | --- |
+| `0xeb28a` | `e8` to `base+0xe3670` | `e8` to `towerRidersLaunchHook` |
+| vtable `+0x170` of the 14 classes above | as in the census | `riderCanAttackBuilding` |
+
 ## Multiplayer compatibility
 
 **Requires all clients, self-enforced (host option).** It changes where units stand, what
@@ -205,6 +274,11 @@ command to post.
 **Replays record and restore it**: the rules word is in the replay header, the board and
 dismount orders are ordinary recorded commands, and all rider and pending state is in the
 save. The replay test (test 6 in [match-rules.md](match-rules.md)) passed on 2026-11-30.
+
+The rider fix requires all clients too, self-enforced, as an automatic match fix: on whenever
+every player advertises `0x4000`, always on in single player. Both of its decisions read only the
+unit's own saved state, inside the unit's own script or an order's execution. Replays record and
+restore it with the other rules; its replay test has not been run yet.
 
 ## Range from height
 
@@ -264,3 +338,15 @@ class `+0xbc`, gold in the table at `0xa8d9d8`, halved for AI players).
 
 All seven passed on 2026-11-30: 1 to 5 in single player, 6 in a two-player match on
 the release build with no desync, 7 in playback of that match.
+
+For the rider fix (not yet run):
+
+8. Put riders on a tower and fire ballistae or catapults at them. A thrown rider flies off and
+   lands beside the tower; a survivor gets up and takes move orders.
+9. Board melee units onto a tower next to an enemy building. They do not attack it, by order
+   or on their own, and the cursor over the building shows no attack with only riders selected.
+   After an attack order on the building, `U` still sets them down and a move order on the
+   tower still moves only the tower.
+10. A multiplayer match with a 0.10.0 player and the option on: the panel shows the rider fix
+    unavailable, riders behave as in 0.10.0, no desync.
+11. The replay test with the fix on.

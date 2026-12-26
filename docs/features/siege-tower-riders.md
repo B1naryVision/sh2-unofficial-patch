@@ -213,3 +213,15 @@ The finished feature (`patches/towerRiders.cpp`, [tower-riders.md](tower-riders.
 was played in a two-player match on the release build with the rule on: boarding,
 dismounting and fighting from both tower sizes, with no desync. Playback of that
 match reproduced it, which is the replay test.
+
+### Ballista hits and melee riders (2026-12-26)
+
+Two bugs a player found in the shipped feature, both fixed by the rider fix
+(`RULE_TOWER_RIDER_FIX`, [tower-riders.md](tower-riders.md#the-rider-fix)):
+
+- **A rider hit by a ballista did not fly off.** It stayed on its seat, lying down. A lethal
+  hit throws a unit (script `0xbc4`), but the rider branch of slot 17 re-seats the rider every
+  tick, so the flight never moved.
+- **Melee riders attacked buildings beside the tower.** The building-attack test ignores
+  height. The same gap lets a unit left hanging in the air by a Stop order strike buildings,
+  a stock bug fixed separately ([stuck-in-air.md](../bugs/stuck-in-air.md)).

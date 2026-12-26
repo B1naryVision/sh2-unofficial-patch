@@ -19,12 +19,15 @@ settings of a match, not of a player.
 | Ranged move-order fix | fix | — | `0x10` | [ranged-move-orders.md](../bugs/ranged-move-orders.md) |
 | Outlaw moat crash fix | fix | — | `0x80` | [outlaw-moat-crash.md](../bugs/outlaw-moat-crash.md) |
 | Disease wander crash fix | fix | — | `0x800` | [disease-wander-crash.md](../bugs/disease-wander-crash.md) |
+| Stuck-in-air fix | fix | — | `0x8000` | [stuck-in-air.md](../bugs/stuck-in-air.md) |
+| Tower rider fix | fix (acts on tower riders only) | — | `0x4000` | [tower-riders.md](tower-riders.md#the-rider-fix) |
 | Ballista auto-fire | option | `BallistaAutoFire` | `0x1` | [ballista-auto-fire.md](ballista-auto-fire.md) |
 | No market | option | `NoMarket` | `0x4` | [no-market.md](no-market.md) |
 | Unit cap 550 | option | `UnitCap550` | `0x20` | [unit-cap-raise.md](unit-cap-raise.md) |
 | Dead shields let shots through | option | `DeadShieldPassThrough` | `0x40` | [dead-shield-pass-through.md](dead-shield-pass-through.md) |
 | Max rank | option, with a value | `MaxRank` (a rank name, or `None`) | `0x100` | [rank-cap.md](rank-cap.md) |
 | Decom/Recom | option, needs the disband fix | `DecomRecom` | `0x200` | [decom-recom.md](decom-recom.md) |
+| Troops ride siege towers | option, also in single player | `TowerRiders` | `0x400` | [tower-riders.md](tower-riders.md) |
 
 The table is in display order. The lobby panel lists rules in the order of the `RULES`
 table in `matchRules.cpp`: every fix first, then the host's options, so the two kinds read

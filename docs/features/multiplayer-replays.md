@@ -221,6 +221,8 @@ per-rule replay code:
 | `0x200` | `RULE_DECOM_RECOM` | option | [decom-recom.md](decom-recom.md) |
 | `0x400` | `RULE_TOWER_RIDERS` | option | [tower-riders.md](tower-riders.md) |
 | `0x800` | `RULE_DISEASE_WANDER_FIX` | fix | [disease-wander-crash.md](../bugs/disease-wander-crash.md) |
+| `0x4000` | `RULE_TOWER_RIDER_FIX` | fix | [tower-riders.md](tower-riders.md#the-rider-fix) |
+| `0x8000` | `RULE_THROWN_FLIGHT_FIX` | fix | [stuck-in-air.md](../bugs/stuck-in-air.md) |
 
 This holds because each rule is a pure function of its bit and of state the
 save carries: none reads lobby data, the ini, the wall clock or the network

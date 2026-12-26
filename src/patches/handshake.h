@@ -40,6 +40,9 @@ static const uint32_t CAP_TURN_BUFFER = 1u << 12;
 // castles and shared settings). A change to how a recovered match starts gets a
 // new bit. See docs/features/recovery-saves.md.
 static const uint32_t CAP_RECOVERY = 1u << 13;
+// Acts on tower riders only, so it changes nothing unless RULE_TOWER_RIDERS is on.
+static const uint32_t RULE_TOWER_RIDER_FIX = 1u << 14;
+static const uint32_t RULE_THROWN_FLIGHT_FIX = 1u << 15;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.
