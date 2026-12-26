@@ -179,6 +179,18 @@ in the settings panel, and whether
 
 ---
 
+## Troubleshooting
+
+**Game running slowly on a laptop?** Many laptops have two graphics chips, and
+Windows may be running the game on the slower built-in one. To switch it:
+
+1. Open Windows **Settings → System → Display → Graphics**.
+2. Add `Stronghold2.exe` from the game directory, if it isn't listed.
+3. Open its options, choose **High performance**, and save.
+4. Restart the game.
+
+---
+
 ## Debug Logging
 
 Debug builds (`make debug`) write a `patch_debug.txt` log to the working directory when the game runs. This records the register context at each hooked call site. Release builds produce no log output and have zero logging overhead.
