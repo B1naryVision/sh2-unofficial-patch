@@ -186,6 +186,14 @@ void replayRecorderFrame() {
 }
 
 void replayRecorderArmNow(ReplayArmSaveFn save) {
+    // A command already queued runs after the given save's moment but before the
+    // log starts, so neither would have it. Stay pending instead: the ordinary
+    // arm waits for an empty queue and takes a live save.
+    if (s_armState != REPLAY_ARM_PENDING || busy(replayNetQueuedCommands()) ||
+        busy(replayPendingPlacements())) {
+        return;
+    }
+
     s_armSave = save;
     replayRecorderFrame();
 }

@@ -122,6 +122,9 @@ void replayRecorderFrame();
 // Arms a recovered match before its first update. `save` writes the checkpoint: the
 // recovery map the match was just loaded from. A save taken of it now would load
 // with its units in another order on their tiles, and play differently.
+// If a command is already queued, neither the map nor the log would hold it, so
+// this does nothing and the ordinary arm (a live save once the queue is empty)
+// records the match instead.
 typedef bool (*ReplayArmSaveFn)(const wchar_t *path);
 void replayRecorderArmNow(ReplayArmSaveFn save);
 

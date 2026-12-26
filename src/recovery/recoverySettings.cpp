@@ -96,6 +96,27 @@ static std::string currentMarket() {
     return marketText(settings);
 }
 
+// The shared text holds one handle a slot. A group can list a dead unit's handle
+// beside the unit that now has its slot, a later generation, so keep the one that
+// still stands, or else the newer. `units` is sorted, so a slot's handles are
+// adjacent and in generation order.
+static void keepOnePerSlot(std::vector<uint32_t> *units) {
+    std::vector<uint32_t> kept;
+
+    for (uint32_t unit : *units) {
+        if (kept.empty() || (kept.back() >> 16) != (unit >> 16)) {
+            kept.push_back(unit);
+            continue;
+        }
+
+        if (actorOf(unit) || !actorOf(kept.back())) {
+            kept.back() = unit;
+        }
+    }
+
+    units->swap(kept);
+}
+
 // A group whose units only died since stays as it was shared: whoever reads it
 // leaves the dead out, and a battle would have it sent every second.
 static std::string currentGroup(uint32_t group) {
@@ -116,6 +137,7 @@ static std::string currentGroup(uint32_t group) {
 
     std::sort(units.begin(), units.end());
     units.erase(std::unique(units.begin(), units.end()), units.end());
+    keepOnePerSlot(&units);
     bool changed = !std::includes(last.begin(), last.end(), units.begin(), units.end());
 
     for (size_t i = 0; i < last.size() && !changed; ++i) {

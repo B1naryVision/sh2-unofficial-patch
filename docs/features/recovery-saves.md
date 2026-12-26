@@ -36,8 +36,10 @@ played each castle, and who plays it now. It has no controls.
 - A player with the same name as in the saved match is given their old castle, once. After that
   the host's choice stands, and any player can be given any castle.
 - The [match rules](match-rules.md) are the ones the match was played with and cannot be changed.
-- **Start does nothing** until every player has the same version of the patch, supports those
-  rules and holds a castle, and there are no computer players. The panel says what is missing.
+- **Start does nothing** until every player has a patch that can continue a recovered match,
+  supports those rules and holds a castle, and there are no computer players. A player who is
+  connected but not in the Steam lobby also blocks it, since their patch cannot be read. The
+  panel says what is missing.
 - If the replay had stopped matching the real match before the save, the replay panel and the
   lobby both say from when.
 
@@ -116,5 +118,8 @@ cut at roughly 975 units. Replays from before v0.11.0 have none.
 
 ## Multiplayer Compatibility
 
-**Requires all clients** on the same version, and enforces it: Start is refused otherwise. All
-other matches are unaffected; players without the patch never read the shared settings.
+**Requires all clients**, and enforces it: Start is refused unless every player in the lobby
+and the network session advertises the recovery capability (`CAP_RECOVERY`, `0x2000`, see
+[patch handshake](patch-handshake.md)). The version string is not compared. A later change to
+how a recovered match starts or what it restores must take a new bit. All other matches are
+unaffected; players without the patch never read the shared settings.

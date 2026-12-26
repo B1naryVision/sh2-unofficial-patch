@@ -241,7 +241,7 @@ const PATCHES = [
     title:"Continue a match after a crash",
     was:"When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.",
     now:"If someone in the match was recording replays, you can save the match from the replay and carry on in a new lobby, with buildings, troops, gold and match rules as they were. Not everyone has to be there: a castle nobody takes simply stands idle.",
-    how:"Switch on Multiplayer replays in the settings panel (Ctrl+Shift+O) before you play. After a crash, load the replay, press ] and click Skip to end, save. Then host a multiplayer lobby, pick the map called Recovery with the date and the players' names, give out the castles and start. Everyone in the lobby needs the same version of the patch, and computer players are not supported."
+    how:"Switch on Multiplayer replays in the settings panel (Ctrl+Shift+O) before you play. After a crash, load the replay, press ] and click Skip to end, save. Then host a multiplayer lobby, pick the map called Recovery with the date and the players' names, give out the castles and start. Everyone in the lobby needs a patch version that can continue a recovered match, and computer players are not supported."
   },
   {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
@@ -396,6 +396,7 @@ const HISTORY = [
   { v:"next", date:"", items:[
     "Continue a multiplayer match after a desync or crash, from its replay",
     "Replays recorded by the host no longer drift on maps with estates nobody plays",
+    "A player connected outside the Steam lobby now counts as not having the patch, so match rules stay off for them",
     "A notice names the player a frozen multiplayer match is waiting for",
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
     "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",

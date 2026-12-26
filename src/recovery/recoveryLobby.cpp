@@ -240,10 +240,14 @@ static std::wstring startBlocker() {
 
     for (int i = 0; i < count; ++i) {
         const LobbyPlayer &member = members[i];
+        const std::wstring name = member.name[0] ? member.name : L"Someone";
+
+        if (member.state == PATCH_NOT_IN_LOBBY) {
+            return name + L" is connected but not in the Steam lobby";
+        }
 
         if (member.state != PATCH_FOUND || member.protocol != HANDSHAKE_PROTOCOL ||
-            strcmp(member.version, PATCH_VERSION) != 0) {
-            const std::wstring name = member.name[0] ? member.name : L"Someone";
+            !(member.rules & CAP_RECOVERY)) {
             return name + L" needs Unofficial Patch " + version;
         }
     }

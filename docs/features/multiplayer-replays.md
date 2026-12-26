@@ -280,7 +280,9 @@ exactly as the live one did. Most of the replay code exists to make that true.
    replay exactly too. On maps where someone is always walking it stops waiting
    after 135 updates (3 seconds). A match started from a
    [recovery map](recovery-saves.md) is recorded from its first update, and its
-   checkpoint is a copy of that map. The save also waits for
+   checkpoint is a copy of that map, unless a command is already queued at that
+   moment: neither the map nor the log would hold it, so the recording falls back
+   to the ordinary wait and a live save. The save also waits for
    a frame with no command in any lockstep queue - the local one
    (`NetGameMgr+0x10`) and every peer's (the `std::map` at `NetGameMgr+0x4c`,
    head node `+0x50`, queue pointer at node `+0x10`, `isnil` at `+0x15`) - and
@@ -321,7 +323,13 @@ exactly as the live one did. Most of the replay code exists to make that true.
    a match updates piece by piece and a load rebuilds, so a replay of the host's
    recording could choose another site. In a networked match
    `replayGovernors.cpp` therefore switches them off in the checkpoint, and the
-   commands they post are marked for playback to inject.
+   commands they post are marked for playback to inject, for as long as each of
+   those governors exists. An estate can hold several (`0x41d405` replaces the
+   old one only when there is exactly one), so a record is dropped when its
+   governor is destroyed (scalar deleting destructor, vtable slot 0, stock
+   `0x64580`, the destructor's only caller), not when another governor of the
+   estate updates. That also keeps a new governor given a freed one's address
+   from being marked.
 2. **Command log.** A hook on the game's command admission records every
    command - human, remote, AI and system - with its job, its order within the
    job, where it came from, and the payload in the game's own wire encoding
@@ -606,6 +614,7 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
 | Simulation tick body: entry / sim end / sim done | `0x36aca0` / `0x36acf5` / `0x36acff` | Random cursor record / restore |
 | Main-loop update test | `0x21ea2` | Replay pause |
 | `S2Governor` vtable, `update` | `0x599ccc` (stock `0x67190`) | Mark commands of the host's computer-run estates |
+| `S2Governor` vtable, scalar deleting destructor | `0x599cb8` (stock `0x64580`) | Forget a switched-off governor as it goes |
 | Monastery constructor | `0x739ba` | Initialise an unsaved field (playback only) |
 | `allied(local, owner)` callers | `0x219e0` | Ally vision |
 | Actor damage sink, lethal branch | `0x386a7f` | Kill tracking |

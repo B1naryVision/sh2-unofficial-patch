@@ -481,10 +481,13 @@ static void matchRulesTick() {
     if (inGame && !s_wasInGame) {
         cleanFpu(refreshLobby);
         s_solo = !s_recovering && !s_inSteamLobby && !networkSession();
-        s_recovering = false;
     }
 
-    if (!inGame) {
+    // The flag only carries a recovered start up to the match screen. The start
+    // can also run after the screen is up, which leaves no edge to clear it on.
+    if (inGame) {
+        s_recovering = false;
+    } else {
         s_solo = false;
     }
 

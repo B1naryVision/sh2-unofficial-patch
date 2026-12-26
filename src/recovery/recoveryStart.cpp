@@ -5,6 +5,7 @@
 #include "../core/hook.h"
 #include "../core/readableMemory.h"
 #include "../core/zeroedHeap.h"
+#include "../patches/handshake.h"
 #include "../patches/matchRules.h"
 #include "../replay/replaySession.h"
 #include "recoverySave.h"
@@ -391,8 +392,10 @@ void recoverySettleBuildings() {
 
         if (vtable == MONASTERY_VTABLE_RVA && observerReadable(building, MONASTERY_BYTES)) {
             store32(building + MONASTERY_CLOCK_OFF, 0);
-        } else if (vtable == TUNNEL_VTABLE_RVA && observerReadable(building, TUNNEL_BYTES) &&
-                   (int32_t)load32(building + TUNNEL_ENGINEERS_OFF) > 0) {
+        } else if (
+            vtable == TUNNEL_VTABLE_RVA && observerReadable(building, TUNNEL_BYTES) &&
+            (int32_t)load32(building + TUNNEL_ENGINEERS_OFF) > 0
+        ) {
             *byteAt(building + TUNNEL_FIRST_ENGINEER_OFF) = 0;
         }
     }
@@ -526,21 +529,25 @@ __declspec(naked) static void startSessionHook() {
                      "ret $4\n\t");
 }
 
+// Both or neither: a recovered start without the run hook would play without its
+// recorded rules and go unrecorded.
 void installRecoveryStart() {
     uint8_t *site = (uint8_t *)(exeBase() + START_SESSION_RVA);
-
-    if (memcmp(site, START_SESSION_STOCK, sizeof(START_SESSION_STOCK)) != 0) {
-        return;
-    }
-
-    g_recoveryStartReturn = (uintptr_t)site + sizeof(START_SESSION_STOCK);
-    installHook(site, (void *)startSessionHook, sizeof(START_SESSION_STOCK));
     const uintptr_t run = exeBase() + RUN_SLOT_RVA;
     DWORD protection;
 
-    if (load32(run) == exeBase() + RUN_RVA &&
-        VirtualProtect((void *)run, 4, PAGE_READWRITE, &protection)) {
-        store32(run, (uint32_t)(uintptr_t)&runHook);
-        VirtualProtect((void *)run, 4, protection, &protection);
+    if (memcmp(site, START_SESSION_STOCK, sizeof(START_SESSION_STOCK)) != 0 ||
+        load32(run) != exeBase() + RUN_RVA) {
+        return;
     }
+
+    if (!VirtualProtect((void *)run, 4, PAGE_READWRITE, &protection)) {
+        return;
+    }
+
+    store32(run, (uint32_t)(uintptr_t)&runHook);
+    VirtualProtect((void *)run, 4, protection, &protection);
+    g_recoveryStartReturn = (uintptr_t)site + sizeof(START_SESSION_STOCK);
+    installHook(site, (void *)startSessionHook, sizeof(START_SESSION_STOCK));
+    handshakeAddCapability(CAP_RECOVERY);
 }

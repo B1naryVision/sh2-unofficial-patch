@@ -2,10 +2,12 @@
 #include "../core/chatCommand.h"
 #include "../core/cleanFpu.h"
 #include "../core/frameTick.h"
+#include "../core/maintChannel.h"
 #include "../core/steamLobby.h"
 #include "../version.h"
 #include <cstdio>
 #include <cstring>
+#include <cwchar>
 #include <windows.h>
 
 // See docs/features/patch-handshake.md.
@@ -96,6 +98,39 @@ static void publish(uint64_t lobby) {
     s_publishedLobby = lobby;
 }
 
+// The game accepts P2P sessions from players who are not lobby members, and Steam
+// can drop a member who stays in the session. Such a peer plays the match too, so
+// it is listed as supporting nothing: every rule is then off, the safe direction.
+static int addSessionPeers(int count) {
+    MaintPeer peers[MAINT_MAX_PEERS];
+    const int peerCount = maintPeers(peers, MAINT_MAX_PEERS);
+
+    for (int i = 0; i < peerCount && count < LOBBY_MAX_MEMBERS; ++i) {
+        bool member = false;
+
+        for (int m = 0; m < count; ++m) {
+            if (s_players[m].steamId == peers[i].steamId) {
+                member = true;
+                break;
+            }
+        }
+
+        if (member) {
+            continue;
+        }
+
+        LobbyPlayer &p = s_players[count++];
+
+        memset(&p, 0, sizeof(p));
+        p.steamId = peers[i].steamId;
+        p.state = PATCH_NOT_IN_LOBBY;
+        wcsncpy(p.name, peers[i].name, 31);
+        p.name[31] = 0;
+    }
+
+    return count;
+}
+
 static void refresh() {
     uint64_t members[LOBBY_MAX_MEMBERS];
     uint64_t lobby = lobbyId();
@@ -141,6 +176,7 @@ static void refresh() {
         }
     }
 
+    count = addSessionPeers(count);
     s_playerCount = count;
 }
 
@@ -229,6 +265,8 @@ static void report() {
             appendAscii(line, 256, &len, p.version);
         } else if (p.state == PATCH_UNREADABLE) {
             appendText(line, 256, &len, L" unknown");
+        } else if (p.state == PATCH_NOT_IN_LOBBY) {
+            appendText(line, 256, &len, L" not in the Steam lobby");
         } else {
             appendText(line, 256, &len, L" 0.7 or older");
         }

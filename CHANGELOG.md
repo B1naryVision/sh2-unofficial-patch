@@ -7,7 +7,12 @@
 ### [Feature] - Continue a Multiplayer Match After a Crash
 
 - **What the issue was:** When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.
-- **What we changed:** If someone in the match was recording replays, you can save the match from the replay and carry on. Load the replay, open the replay panel (`]`) and click "Skip to end, save". Then host a multiplayer lobby, pick the map called "Recovery" with the date and the players' names, give out the castles and start. Buildings, troops, gold, date and match rules are as they were, and so are each player's auto-market settings and control groups. Not everyone has to be there: a castle nobody takes simply stands idle. Everyone in the lobby needs the same version of the patch, and computer players are not supported. The patch keeps your 5 newest recovery saves, which you can change in the settings panel.
+- **What we changed:** If someone in the match was recording replays, you can save the match from the replay and carry on. Load the replay, open the replay panel (`]`) and click "Skip to end, save". Then host a multiplayer lobby, pick the map called "Recovery" with the date and the players' names, give out the castles and start. Buildings, troops, gold, date and match rules are as they were, and so are each player's auto-market settings and control groups. Not everyone has to be there: a castle nobody takes simply stands idle. Everyone in the lobby needs a patch version that can continue a recovered match, and computer players are not supported. The patch keeps your 5 newest recovery saves, which you can change in the settings panel.
+
+### [Fix] - Players Outside the Steam Lobby Are No Longer Overlooked
+
+- **What the issue was:** A player can be connected to a multiplayer game without being in its Steam lobby, and the patch could not see their version, so the host could switch on match rules they might not have.
+- **What we changed:** Such a player now shows in the lobby panel as "not in the Steam lobby", and the match is played with the normal rules until they rejoin the lobby.
 
 ### [Fix] - The Host's Replays No Longer Go Wrong
 

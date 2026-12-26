@@ -45,13 +45,21 @@ treated the same.
 member is missing, unreadable or on a different protocol — **every failure mode narrows to
 nothing**.
 
+**Session peers that are not lobby members count too.** The game accepts P2P sessions from
+players who are not in the Steam lobby (`0x7d6e10` always returns true), and Steam can drop a
+member who stays in the session. Each refresh therefore adds every active session peer
+(`maintPeers`) whose SteamID is not a member, as `PATCH_NOT_IN_LOBBY`: its data cannot be read,
+so it supports nothing, and the lobby panel and `!ver` show it as "not in the Steam lobby". A
+player who has just left may linger in the peer table until the keepalive timeout (25 s), which
+only narrows the rules for that time.
+
 The same word carries **capabilities**: features everyone must be able to run that are not match
 rules, added with `handshakeAddCapability`. They share the bit space and its never-reuse rule,
-but never appear in a rules line or a replay. So far there is one: `0x1000`, the
-[turn buffer](turn-buffer.md).
+but never appear in a rules line or a replay. So far there are two: `0x1000`, the
+[turn buffer](turn-buffer.md), and `0x2000`, continuing a [recovered match](recovery-saves.md).
 
-A match can be continued from a [recovery map](recovery-saves.md) only when every member has
-the same version. During a match each client also shares its player's auto-market values and
+A match can be continued from a recovery map only when every player advertises `0x2000`. The
+version string is never compared, so a change to how a recovered match starts needs a new bit. During a match each client also shares its player's auto-market values and
 control groups under keys of their own (`sh2own0` to `sh2own10`), which only recovery reads.
 
 ---

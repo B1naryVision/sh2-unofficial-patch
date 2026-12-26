@@ -36,6 +36,10 @@ static const uint32_t RULE_DISEASE_WANDER_FIX = 1u << 11;
 // shares the bits because every player must be able to run it, and the same
 // never-reuse, never-change promise applies. See turnBuffer.h.
 static const uint32_t CAP_TURN_BUFFER = 1u << 12;
+// Not a match rule either: this build can continue a recovered match (its start,
+// castles and shared settings). A change to how a recovered match starts gets a
+// new bit. See docs/features/recovery-saves.md.
+static const uint32_t CAP_RECOVERY = 1u << 13;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.
@@ -45,6 +49,9 @@ enum PatchState {
     PATCH_NONE, // no key: unpatched, or 0.7.0 and older, which predate the handshake
     PATCH_FOUND,
     PATCH_UNREADABLE, // a key we cannot parse; treated as supporting nothing
+    // In the network session but not in the Steam lobby, so its data cannot be
+    // read: the game accepts sessions from non-members. Supports nothing.
+    PATCH_NOT_IN_LOBBY,
 };
 
 struct LobbyPlayer {
@@ -58,7 +65,8 @@ struct LobbyPlayer {
     wchar_t name[32];
 };
 
-// Snapshot of the lobby as of the last refresh (about once a second).
+// Snapshot of the lobby as of the last refresh (about once a second), plus every
+// network session peer that is not a lobby member (PATCH_NOT_IN_LOBBY).
 int handshakePlayers(LobbyPlayer *out, int max);
 
 // The rules this build can switch on and off per match, as advertised to the
@@ -69,7 +77,8 @@ uint32_t handshakeSupportedRules();
 // Advertises a bit that is not a match rule, beside the rules. Install time only.
 void handshakeAddCapability(uint32_t bit);
 
-// The rules and capabilities every player in the lobby supports; 0 outside a lobby.
+// The rules and capabilities every player in the lobby and the session supports;
+// 0 outside a lobby.
 uint32_t handshakeCommonRules();
 
 void installHandshake();

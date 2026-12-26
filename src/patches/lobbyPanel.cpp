@@ -119,6 +119,8 @@ static void versionText(const LobbyPlayer &p, char *buf, int cap) {
         snprintf(buf, cap, "%s (incompatible)", p.version);
     } else if (p.state == PATCH_UNREADABLE) {
         snprintf(buf, cap, "unknown");
+    } else if (p.state == PATCH_NOT_IN_LOBBY) {
+        snprintf(buf, cap, "not in the Steam lobby");
     } else {
         snprintf(buf, cap, "0.7 or older");
     }
