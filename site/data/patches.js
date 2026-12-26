@@ -234,7 +234,7 @@ const PATCHES = [
     title:"Lag buffer for big matches",
     was:"In matches with many players, especially across long distances, the game kept stopping for everyone whenever a single message arrived a moment late.",
     now:"The host can set a lag buffer of 1 to 3 turns. Everyone's game then sends its orders a little earlier, so a late message has time to arrive. In return, your troops respond about a tenth of a second later for each turn. It cannot help when a player's computer is too slow, or when a connection drops out for longer than that.",
-    how:"As host, click Lag buffer in the lobby panel to step through off, 1, 2 and 3 turns; right-click steps back. It shows as unavailable unless everyone in the lobby has a version of the patch with this option."
+    how:"As host, click Lag buffer in the lobby panel to step through off, 1, 2 and 3 turns; right-click steps back. As a starting point, leave it off for two or three players with pings under 100. Pick 1 for four or more players, or for pings of 100 to 200. Pick 2 if any ping is above 200, or for six or more players with a ping above 100. Keep 3 for pings above 350. Go by the highest ping between any two players: have everyone type !ping during a match, since the lobby only shows your own. If a match still stutters, go up one next time; if it is smooth but orders feel slow, go down one. It shows as unavailable unless everyone in the lobby has a version of the patch with this option."
   },
   {
     id:"recovery-saves", cat:"multiplayer", kind:"feature", version:"0.11.0", mp:"all", optIn:true,

@@ -41,6 +41,39 @@ It does nothing for a PC that is too slow, and it does not help a pause longer t
 
 ---
 
+## Which setting to recommend
+
+Starting points for the host, by player count and the highest ping between any two players:
+
+| Highest ping | 2-3 players | 4-5 players | 6+ players |
+| --- | --- | --- | --- |
+| Under 100 ms | Off | 1 | 1 |
+| 100-200 ms | 1 | 1 | 2 |
+| 200-350 ms | 2 | 2 | 2 |
+| Over 350 ms | 3 | 3 | 3 |
+
+If a match still stutters with short, frequent pauses, go up one next time. If it is smooth but
+orders feel slow, go down one.
+
+**These cut-offs are estimates**, worked out from the turn length and the logs in
+[mp-lag.md](mp-lag.md). The settings have not been compared side by side; [test 4](#testing) is
+the one that would confirm or correct them.
+
+- **Ping.** A record travels one way, roughly half the ping, and has `k + 1` turns of about
+  110 ms to arrive. A perfectly steady link therefore copes with a ping of about
+  `220 * (k + 1)` ms. The table stays well below that, because late turns come from spikes.
+- **Player count.** The slowest link sets the pace, and there are `n * (n - 1)` one-way links:
+  2 with two players, 30 with six. A spike on one of them is that much more likely.
+- **Every pair counts, not just the host's links.** The lobby panel shows pings from the local
+  computer only. `!ping` in a match posts its result in chat, so have each player type it.
+- **The shown ping includes frame time** ([ping-command.md](ping-command.md#in-the-lobby-panel)):
+  about one extra frame on average, up to two. A ping that rises as the frame rate falls points
+  to a slow PC, which the buffer does not help.
+- **Game Speed.** Turns are shorter above 50, so the same setting covers less delay. Go up one
+  if it stutters.
+
+---
+
 ## Patch
 
 One site, 7 bytes at VA `0x767a08` (RVA `0x367a08`), position-independent:
