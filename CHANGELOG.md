@@ -57,7 +57,7 @@
 ### [Fix] - Hosts in Other Parts of the World Now Show Up
 
 - **What the issue was:** The multiplayer list only showed games hosted in or near your own part of the world, so a player in the US might not see a host in Germany and could only join through a Steam invite.
-- **What we changed:** The list now asks for games from everywhere. Only the player looking for a game needs the patch, not the host. Matches with someone far away can lag more. We have not yet tested this between players in different regions, so please tell us if a host is still missing from your list.
+- **What we changed:** The list now asks for games from everywhere. Only the player looking for a game needs the patch, not the host. Matches with someone far away can lag more. If a host is still missing from your list, please tell us.
 
 ---
 

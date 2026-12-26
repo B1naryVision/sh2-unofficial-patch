@@ -1,8 +1,9 @@
 # Units Thrown by a Hit Stay in the Air After a Stop Order
 
 **Status:** Fixed in v0.11.0, as an automatic match fix (`src/patches/thrownFlightGuard.cpp`, rule
-bit `0x8000`). Built from static analysis of a player's report; not yet playtested, and
-the replay test (test 6 in [match-rules.md](../features/match-rules.md)) has not been run.
+bit `0x8000`). Built from static analysis of a player's report; playtested by
+2026-12-26, and the replay test (test 6 in [match-rules.md](../features/match-rules.md)) worked as
+expected.
 **Affected version:** Stronghold 2 Steam v1.5.0 (exe timestamp `0x5ea311c0`)
 **Patch type:** 13-byte site replaced by a `jmp` to a naked stub, switched per match by
 `patches/matchRules.cpp`.

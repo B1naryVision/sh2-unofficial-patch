@@ -3,7 +3,7 @@
 **Status:** Added in v0.10.0. Rule bit `RULE_TOWER_RIDERS` (`0x400`), host option, also available
 in single player from the player's own `[matchrules] TowerRiders` choice. The rider fix (thrown
 riders fly off, riders never attack buildings) was added in v0.11.0, an automatic match fix with its own
-bit `RULE_TOWER_RIDER_FIX` (`0x4000`); see [The rider fix](#the-rider-fix). Not yet playtested.
+bit `RULE_TOWER_RIDER_FIX` (`0x4000`); see [The rider fix](#the-rider-fix). Playtested by 2026-12-26.
 
 Foot soldiers can board their own player's siege tower, ride on its deck while it moves,
 fight from there, stay on when it docks, and come down only when told to. The investigation
@@ -278,7 +278,7 @@ save. The replay test (test 6 in [match-rules.md](match-rules.md)) passed on 202
 The rider fix requires all clients too, self-enforced, as an automatic match fix: on whenever
 every player advertises `0x4000`, always on in single player. Both of its decisions read only the
 unit's own saved state, inside the unit's own script or an order's execution. Replays record and
-restore it with the other rules; its replay test has not been run yet.
+restore it with the other rules; its replay test worked as expected (by 2026-12-26).
 
 ## Range from height
 
@@ -339,7 +339,7 @@ class `+0xbc`, gold in the table at `0xa8d9d8`, halved for AI players).
 All seven passed on 2026-11-30: 1 to 5 in single player, 6 in a two-player match on
 the release build with no desync, 7 in playback of that match.
 
-For the rider fix (not yet run):
+For the rider fix (playtested by 2026-12-26; results were not recorded step by step):
 
 8. Put riders on a tower and fire ballistae or catapults at them. A thrown rider flies off and
    lands beside the tower; a survivor gets up and takes move orders.
