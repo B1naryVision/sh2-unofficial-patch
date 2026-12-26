@@ -1,6 +1,6 @@
 # Formation Hotkeys (`Numpad1`–`Numpad4`)
 
-**Status:** Unreleased. Confirmed in game (playtest 2026-12-26), the lit panel button included
+**Status:** Added in v0.11.0. Confirmed in game (playtest 2026-12-26), the lit panel button included
 **Affected version:** Stronghold 2 Steam v1.5.0
 **Patch type:** No game-code change. A frame-tick callback (`registerFrameTick`) polls four
 keys and calls the game's own formation poster through `thiscall`, as the Stop hotkey does

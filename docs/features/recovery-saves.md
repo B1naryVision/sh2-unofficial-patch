@@ -1,6 +1,6 @@
 # Multiplayer Recovery Saves
 
-**Status:** Unreleased (planned for v0.11.0). Played on two PCs: after a desync, after a hard
+**Status:** Added in v0.11.0. Played on two PCs: after a desync, after a hard
 crash, and from a match with about 2850 units.
 **Affected version:** Stronghold 2 Steam v1.5.0
 **Config**: `[replay] MaxRecoverySaves` and `[replay] RecoverySeconds`. Needs

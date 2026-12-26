@@ -102,7 +102,7 @@ nobody.
 
 ## In the lobby panel
 
-**Status**: added after 0.10.0 (unreleased), not yet playtested.
+**Status**: added in v0.11.0, not yet playtested.
 
 The [lobby panel](lobby-panel.md) has a ping column, because chat does not exist in the lobby. While
 the lobby screen is up the patch sends the same request every 2 s (the stock keepalive's period)

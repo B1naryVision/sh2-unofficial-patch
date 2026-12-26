@@ -2,7 +2,7 @@
 
 **Status:** Added in v0.10.0. Rule bit `RULE_TOWER_RIDERS` (`0x400`), host option, also available
 in single player from the player's own `[matchrules] TowerRiders` choice. The rider fix (thrown
-riders fly off, riders never attack buildings) is unreleased, an automatic match fix with its own
+riders fly off, riders never attack buildings) was added in v0.11.0, an automatic match fix with its own
 bit `RULE_TOWER_RIDER_FIX` (`0x4000`); see [The rider fix](#the-rider-fix). Not yet playtested.
 
 Foot soldiers can board their own player's siege tower, ride on its deck while it moves,

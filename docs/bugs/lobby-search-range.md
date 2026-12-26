@@ -1,6 +1,6 @@
 # Multiplayer Browser Hides Hosts in Distant Regions
 
-**Status**: Fixed (unreleased). Not yet confirmed by a playtest between regions.
+**Status**: Fixed in v0.11.0. Not yet confirmed by a playtest between regions.
 **Severity**: Players in different parts of the world cannot find each other's games
 **Game version**: Steam build v1.5.0, `ffonlinelib.dll` timestamp `0x5e9e199e`
 

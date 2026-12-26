@@ -57,7 +57,7 @@ const SITE = {
   releases:    "https://github.com/B1naryVision/sh2-unofficial-patch/releases/latest",
   issues:      "https://github.com/B1naryVision/sh2-unofficial-patch/issues",
   discord:     "BinaryVision",
-  fallbackVer: "v0.10.0",  /* shown if GitHub cannot be reached */
+  fallbackVer: "v0.11.0",  /* shown if GitHub cannot be reached */
 
   /* The video playlist: release walkthroughs, embedded in its own
      section. Clear playlistId to hide that section entirely. */
@@ -146,7 +146,7 @@ const PATCHES = [
     how:"Only you need the patch. The list is tidied on your own machine, so games hosted by players without the patch are filtered out too."
   },
   {
-    id:"lobby-search-range", cat:"multiplayer", kind:"fix", version:"next", mp:"solo",
+    id:"lobby-search-range", cat:"multiplayer", kind:"fix", version:"0.11.0", mp:"solo",
     title:"Hosts missing from the game list",
     was:"The multiplayer list only showed games hosted in or near your own part of the world, so a player in the US might not see a host in Germany and could only join through a Steam invite.",
     now:"The list asks for games from everywhere, so distant hosts can show up too. Matches with someone far away can lag more.",
@@ -223,21 +223,21 @@ const PATCHES = [
     how:"As host, click Peace time in the lobby panel to step through 5 to 60 minutes; right-click steps back. Only the host needs the patch; players without it still see the chat messages."
   },
   {
-    id:"wait-notice", cat:"multiplayer", kind:"feature", version:"next", mp:"solo",
+    id:"wait-notice", cat:"multiplayer", kind:"feature", version:"0.11.0", mp:"solo",
     title:"See who the match is waiting for",
     was:"When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said \"Waiting for players...\" without saying who.",
     now:"If the match stands still for more than a second, a small panel at the top of the screen names the player it is waiting for, how long it has been, and when the game will drop them. If nobody at all is answering, it tells you to check your own connection. It does not make the wait shorter.",
     how:"Automatic. To switch it off, use Who the match waits for in the settings panel (Ctrl+Shift+O)."
   },
   {
-    id:"lag-buffer", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"lag-buffer", cat:"multiplayer", kind:"feature", version:"0.11.0", mp:"all", optIn:true,
     title:"Lag buffer for big matches",
     was:"In matches with many players, especially across long distances, the game kept stopping for everyone whenever a single message arrived a moment late.",
     now:"The host can set a lag buffer of 1 to 3 turns. Everyone's game then sends its orders a little earlier, so a late message has time to arrive. In return, your troops respond about a tenth of a second later for each turn. It cannot help when a player's computer is too slow, or when a connection drops out for longer than that.",
     how:"As host, click Lag buffer in the lobby panel to step through off, 1, 2 and 3 turns; right-click steps back. It shows as unavailable unless everyone in the lobby has a version of the patch with this option."
   },
   {
-    id:"recovery-saves", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"recovery-saves", cat:"multiplayer", kind:"feature", version:"0.11.0", mp:"all", optIn:true,
     title:"Continue a match after a crash",
     was:"When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.",
     now:"If someone in the match was recording replays, you can save the match from the replay and carry on in a new lobby, with buildings, troops, gold and match rules as they were. Not everyone has to be there: a castle nobody takes simply stands idle.",
@@ -265,7 +265,7 @@ const PATCHES = [
     now:"Ranged troops keep to a move order until they arrive, then pick targets as before. It is always on in single player, and on in any multiplayer match where every player has the patch."
   },
   {
-    id:"stuck-in-air", cat:"controls", kind:"fix", version:"next", mp:"all",
+    id:"stuck-in-air", cat:"controls", kind:"fix", version:"0.11.0", mp:"all",
     title:"Thrown troops no longer hang in the air",
     was:"A soldier thrown through the air by a ballista or catapult hit, and told to stop before he landed, stayed floating in the air for the rest of the match. Nothing could kill him, and he could still attack buildings below him.",
     now:"A thrown soldier always comes down, whatever order he is given in the air, and the fall decides whether he lives as usual. It is always on in single player, and on in any multiplayer match where every player has the patch."
@@ -292,7 +292,7 @@ const PATCHES = [
     how:"Press the fourth mouse button (Mouse4). No spare mouse buttons? Change it to any key with Ctrl+Shift+O."
   },
   {
-    id:"formation-hotkeys", cat:"controls", kind:"feature", version:"next", mp:"solo",
+    id:"formation-hotkeys", cat:"controls", kind:"feature", version:"0.11.0", mp:"solo",
     title:"Keys for troop formations",
     was:"Putting troops into Line, Column, Defensive Knot or Open Order meant finding and clicking the right button on the troop panel every time.",
     now:"One key for each formation puts your selected troops into it, exactly as the button does: the button lights up and they answer with the same line.",
@@ -406,7 +406,7 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
-  { v:"next", date:"", items:[
+  { v:"0.11.0", date:"", items:[
     "Continue a multiplayer match after a desync or crash, from its replay",
     "Replays recorded by the host no longer drift on maps with estates nobody plays",
     "A player connected outside the Steam lobby now counts as not having the patch, so match rules stay off for them",
@@ -515,6 +515,10 @@ const SETTINGS = [
     ["SettingsPanel","Ctrl+Shift+O","Opens the panel where you can change all of these keys in game."],
     ["StopTroops","H","Stops the troops you have selected."],
     ["AttackToggle","Mouse4","Turns the Attack stance on and off for selected troops."],
+    ["FormationLine","Numpad1","Puts the troops you have selected into Line. Num Lock must be on for the number pad keys."],
+    ["FormationColumn","Numpad2","Puts the troops you have selected into Column."],
+    ["FormationKnot","Numpad3","Puts the troops you have selected into Defensive Knot."],
+    ["FormationOpen","Numpad4","Puts the troops you have selected into Open Order."],
     ["DismountTower","U","Brings troops riding a siege tower back down, when that match rule is on."],
     ["AutoMarketPanel","Backtick","Opens the automatic buying and selling panel."],
     ["ReplayPanel","RBracket","Shows or hides the stats panel while you watch a replay."],
@@ -553,7 +557,7 @@ const FAQ = [
        "<p>If you would rather check for yourself: every release is built automatically by GitHub from the public source code, and each download is published with a checksum and a build record that proves which code produced it. Both are on the release page.</p>"] },
   { q:"Do my friends need it too, for multiplayer?",
     a:["<p>For nearly everything, <strong>no</strong> — you can install it and play with people who have not. Each feature on this page carries a badge saying exactly which case it falls into, so you never have to guess.</p>",
-       "<p>Only two things need more than that: adding AI opponents to a lobby, where just the <strong>host</strong> needs the patch, and anything marked <strong>everyone needs it</strong>, which today is nothing in the released version.</p>"] },
+       "<p>Only two things need more than that: adding AI opponents to a lobby, where just the <strong>host</strong> needs the patch, and anything marked <strong>everyone needs it</strong>, such as the match rules. Those stay off by themselves unless every player has a version of the patch that supports them.</p>"] },
   { q:"Will it work with my existing saved games?",
     a:["<p>Yes. Saves, campaign progress and custom maps all keep working, with or without the patch installed. Nothing about the save format changes.</p>"] },
   { q:"Which version of Stronghold 2 does it need?",

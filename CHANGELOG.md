@@ -2,7 +2,7 @@
 
 ---
 
-## [Unreleased]
+## [0.11.0]
 
 ### [Fix] - Troops on Siege Towers Fly Off When Hit
 

@@ -41,7 +41,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 
 ## Current Fixes and Features
 
-### v0.10.0
+### v0.11.0
 
 | Description | Offset | Status |
 | --- | --- | --- |
@@ -90,14 +90,14 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Troops ride siege towers match rule: right-click your tower to board, `U` to dismount](docs/features/tower-riders.md) | `base+0x5c667c`, `base+0x5c18f0`, `base+0x5c1c98`, `base+0x23151e`, `base+0x2316d9`, `base+0xf1b4b` | Added in v0.10.0 |
 | [Patch panels drawn in the game's own style: its leather, gold frames, buttons and font](docs/features/ui-skin.md) | — | Added in v0.10.0 |
 | [Peace time: the host sets minutes in the lobby, everyone sees a countdown, the host's game posts `PT Over`](docs/features/peace-time.md) | — | Added in v0.10.0 |
-| [Waiting notice: names the player a frozen multiplayer match is waiting for](docs/features/wait-notice.md) | — | Unreleased |
-| [Lag buffer: the host gives every turn 1 to 3 extra turns to arrive, so late messages stop the match less](docs/features/turn-buffer.md) | `base+0x367a08` | Unreleased |
-| [Multiplayer browser lists hosts from every region, not just nearby ones](docs/bugs/lobby-search-range.md) | `base+0x3e07bd` | Unreleased |
-| [Troops riding a siege tower fly off when a hit throws them, and never attack buildings from the deck, on automatically when every player has it](docs/features/tower-riders.md#the-rider-fix) | `base+0xeb28a`, vtable `+0x170` of 14 troop classes | Unreleased |
-| [Troops thrown by a hit no longer hang in the air for good after a Stop order, on automatically when every player has it](docs/bugs/stuck-in-air.md) | `base+0xe5c8d` | Unreleased |
-| [Recovery saves: continue a multiplayer match after a desync or crash, from its replay](docs/features/recovery-saves.md) | `base+0x2b370`, `base+0x508484`, `base+0x5e2c54`, `base+0x5e2c48` | Unreleased |
-| [Replays recorded by the host no longer drift when a computer-run estate builds](docs/features/multiplayer-replays.md#computer-run-estates) | `base+0x599ccc` | Unreleased |
-| [Formation hotkeys: `Numpad1` Line, `Numpad2` Column, `Numpad3` Defensive Knot, `Numpad4` Open Order](docs/features/formation-hotkeys.md) | `base+0xf3360` | Unreleased |
+| [Waiting notice: names the player a frozen multiplayer match is waiting for](docs/features/wait-notice.md) | — | Added in v0.11.0 |
+| [Lag buffer: the host gives every turn 1 to 3 extra turns to arrive, so late messages stop the match less](docs/features/turn-buffer.md) | `base+0x367a08` | Added in v0.11.0 |
+| [Multiplayer browser lists hosts from every region, not just nearby ones](docs/bugs/lobby-search-range.md) | `base+0x3e07bd` | Fixed in v0.11.0 |
+| [Troops riding a siege tower fly off when a hit throws them, and never attack buildings from the deck, on automatically when every player has it](docs/features/tower-riders.md#the-rider-fix) | `base+0xeb28a`, vtable `+0x170` of 14 troop classes | Fixed in v0.11.0 |
+| [Troops thrown by a hit no longer hang in the air for good after a Stop order, on automatically when every player has it](docs/bugs/stuck-in-air.md) | `base+0xe5c8d` | Fixed in v0.11.0 |
+| [Recovery saves: continue a multiplayer match after a desync or crash, from its replay](docs/features/recovery-saves.md) | `base+0x2b370`, `base+0x508484`, `base+0x5e2c54`, `base+0x5e2c48` | Added in v0.11.0 |
+| [Replays recorded by the host no longer drift when a computer-run estate builds](docs/features/multiplayer-replays.md#computer-run-estates) | `base+0x599ccc` | Fixed in v0.11.0 |
+| [Formation hotkeys: `Numpad1` Line, `Numpad2` Column, `Numpad3` Defensive Knot, `Numpad4` Open Order](docs/features/formation-hotkeys.md) | `base+0xf3360` | Added in v0.11.0 |
 
 ---
 

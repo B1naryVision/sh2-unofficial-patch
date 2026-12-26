@@ -1,6 +1,6 @@
 # Waiting Notice
 
-**Status:** Unreleased (planned for v0.11.0). Built 2026-12-12; not yet seen in a live match.
+**Status:** Added in v0.11.0. Built 2026-12-12; not yet seen in a live match.
 **Config**: `[multiplayer] WaitingNotice = 1` (default on), or *Who the match waits for* in
 the settings panel (`Ctrl+Shift+O`).
 **Affects:** Stronghold 2 Steam v1.5.0 (32-bit, `Stronghold2.exe`)

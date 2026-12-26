@@ -1,6 +1,6 @@
 # Turn Buffer ("Lag buffer")
 
-**Status:** Unreleased (planned for v0.11.0). Built 2026-12-13, host-tested, **not yet played**: it needs a
+**Status:** Added in v0.11.0. Built 2026-12-13, host-tested, **not yet played**: it needs a
 two-player match before a larger one (see [Testing](#testing)).
 **Config**: the host clicks *Lag buffer* in the [lobby panel](lobby-panel.md) to step through
 off, 1, 2 and 3 turns (right-click steps back). Remembered as `[matchrules] LagBuffer = 0..3`
