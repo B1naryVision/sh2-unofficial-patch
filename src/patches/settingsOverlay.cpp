@@ -14,6 +14,7 @@
 #include "attackHotkey.h"
 #include "attackVoices.h"
 #include "autoMarket/overlay.h"
+#include "formationHotkeys.h"
 #include "lobbyInProgressFilter.h"
 #include "lobbyPanel.h"
 #include "panSpeed.h"
@@ -116,6 +117,31 @@ static void settingsSetBinding(const Hotkey &hk) { s_hotkey = hk; }
 // The panel is running, so its own hotkey never needs a restart.
 static bool settingsInstalled() { return true; }
 
+// The formation keys share one feature, so each row gets its own wrappers.
+static Hotkey formationLineBinding() { return formationHotkeyBinding(FORMATION_LINE); }
+
+static void formationLineSetBinding(const Hotkey &hk) {
+    formationHotkeySetBinding(FORMATION_LINE, hk);
+}
+
+static Hotkey formationColumnBinding() { return formationHotkeyBinding(FORMATION_COLUMN); }
+
+static void formationColumnSetBinding(const Hotkey &hk) {
+    formationHotkeySetBinding(FORMATION_COLUMN, hk);
+}
+
+static Hotkey formationKnotBinding() { return formationHotkeyBinding(FORMATION_KNOT); }
+
+static void formationKnotSetBinding(const Hotkey &hk) {
+    formationHotkeySetBinding(FORMATION_KNOT, hk);
+}
+
+static Hotkey formationOpenBinding() { return formationHotkeyBinding(FORMATION_OPEN); }
+
+static void formationOpenSetBinding(const Hotkey &hk) {
+    formationHotkeySetBinding(FORMATION_OPEN, hk);
+}
+
 static HotkeyRow s_keyRows[] = {
     {"Stop selected troops",
      "StopTroops",
@@ -129,6 +155,34 @@ static HotkeyRow s_keyRows[] = {
      attackToggleBinding,
      attackToggleSetBinding,
      attackToggleInstalled,
+     true,
+     {}},
+    {"Line formation",
+     "FormationLine",
+     formationLineBinding,
+     formationLineSetBinding,
+     formationHotkeysInstalled,
+     true,
+     {}},
+    {"Column formation",
+     "FormationColumn",
+     formationColumnBinding,
+     formationColumnSetBinding,
+     formationHotkeysInstalled,
+     true,
+     {}},
+    {"Defensive knot formation",
+     "FormationKnot",
+     formationKnotBinding,
+     formationKnotSetBinding,
+     formationHotkeysInstalled,
+     true,
+     {}},
+    {"Open order formation",
+     "FormationOpen",
+     formationOpenBinding,
+     formationOpenSetBinding,
+     formationHotkeysInstalled,
      true,
      {}},
     {"Dismount siege tower",

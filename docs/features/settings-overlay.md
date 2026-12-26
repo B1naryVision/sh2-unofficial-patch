@@ -30,6 +30,10 @@ Two lists in one panel:
 | --- | --- | --- |
 | Stop selected troops | `StopTroops` | [stop-troops-hotkey.md](stop-troops-hotkey.md) |
 | Attack-move toggle | `AttackToggle` | [attack-move-hotkey.md](attack-move-hotkey.md) |
+| Line formation | `FormationLine` | [formation-hotkeys.md](formation-hotkeys.md) |
+| Column formation | `FormationColumn` | [formation-hotkeys.md](formation-hotkeys.md) |
+| Defensive knot formation | `FormationKnot` | [formation-hotkeys.md](formation-hotkeys.md) |
+| Open order formation | `FormationOpen` | [formation-hotkeys.md](formation-hotkeys.md) |
 | Auto-market panel | `AutoMarketPanel` | [auto-market.md](auto-market.md) |
 | Lobby patch panel | `LobbyPanel` | [lobby-panel.md](lobby-panel.md) |
 | Replay panel | `ReplayPanel` | [multiplayer-replays.md](multiplayer-replays.md) |

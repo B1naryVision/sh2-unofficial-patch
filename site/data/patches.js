@@ -286,6 +286,13 @@ const PATCHES = [
     how:"Press the fourth mouse button (Mouse4). No spare mouse buttons? Change it to any key with Ctrl+Shift+O."
   },
   {
+    id:"formation-hotkeys", cat:"controls", kind:"feature", version:"next", mp:"solo",
+    title:"Keys for troop formations",
+    was:"Putting troops into Line, Column, Defensive Knot or Open Order meant finding and clicking the right button on the troop panel every time.",
+    now:"One key for each formation puts your selected troops into it, exactly as the button does, and they answer with the same line.",
+    how:"Press 1 on the number pad for Line, 2 for Column, 3 for Defensive Knot and 4 for Open Order (Num Lock on). No number pad? Change them to any keys, in game, with Ctrl+Shift+O."
+  },
+  {
     id:"shift-recruit", cat:"controls", kind:"feature", version:"0.6.0", mp:"solo",
     title:"Recruit a whole squad in one click",
     was:"Building an army meant clicking the same unit icon over and over — once per soldier — in the barracks, mercenary post, monastery, engineers guild and siege camp.",
@@ -397,6 +404,7 @@ const HISTORY = [
     "Continue a multiplayer match after a desync or crash, from its replay",
     "Replays recorded by the host no longer drift on maps with estates nobody plays",
     "A player connected outside the Steam lobby now counts as not having the patch, so match rules stay off for them",
+    "Keys for troop formations, on the number pad: 1 Line, 2 Column, 3 Defensive Knot, 4 Open Order",
     "A notice names the player a frozen multiplayer match is waiting for",
     "The host can set a lag buffer, so late messages stop big multiplayer matches less often",
     "Recording a multiplayer match no longer disturbs it, which could have put it out of sync",

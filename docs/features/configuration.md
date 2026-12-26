@@ -66,6 +66,10 @@ the game has created a device to read a backbuffer size from
 | `[hotkeys]` | `ReplayFreeView` | `F` | Free view while watching a replay: hides the HUD, the middle mouse button turns and tilts the camera ([multiplayer-replays.md](multiplayer-replays.md)) |
 | `[hotkeys]` | `StopTroops` | `H` | Stop selected troops ([stop-troops-hotkey.md](stop-troops-hotkey.md)) |
 | `[hotkeys]` | `AttackToggle` | `Mouse4` | Toggle attack-move stance ([attack-move-hotkey.md](attack-move-hotkey.md)) |
+| `[hotkeys]` | `FormationLine` | `Numpad1` | Put the selected troops into Line formation ([formation-hotkeys.md](formation-hotkeys.md)) |
+| `[hotkeys]` | `FormationColumn` | `Numpad2` | Put the selected troops into Column formation ([formation-hotkeys.md](formation-hotkeys.md)) |
+| `[hotkeys]` | `FormationKnot` | `Numpad3` | Put the selected troops into Defensive Knot ([formation-hotkeys.md](formation-hotkeys.md)) |
+| `[hotkeys]` | `FormationOpen` | `Numpad4` | Put the selected troops into Open Order formation ([formation-hotkeys.md](formation-hotkeys.md)) |
 | `[hotkeys]` | `DismountTower` | `U` | Set troops riding a siege tower down behind it ([tower-riders.md](tower-riders.md)) |
 | `[hotkeys]` | `LobbyPanel` | `Ctrl+Shift+L` | Show or hide the lobby patch panel ([lobby-panel.md](lobby-panel.md)); it appears by itself in the multiplayer lobby |
 | `[hotkeys]` | `AutoMarketPanel` | `` ` `` | Toggle the auto-market editor overlay ([auto-market.md](auto-market.md)); `None` disables the whole feature |

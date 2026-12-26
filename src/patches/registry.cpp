@@ -22,6 +22,7 @@
 #include "autoMarket/autoMarket.h"
 #include "barracksCrash.h"
 #include "endgameStats.h"
+#include "formationHotkeys.h"
 #include "handshake.h"
 #include "introSkip.h"
 #include "knightCatapultCrash.h"
@@ -69,6 +70,7 @@ void applyUnofficialPatches() {
     installSteamWarningCrashFix();
     installStopTroopsHotkey();
     installAttackHotkey();
+    installFormationHotkeys();
     installZoomSpeed();
     installPanSpeed();
     installZoomLimit();

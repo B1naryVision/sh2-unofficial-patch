@@ -19,6 +19,11 @@
 - **What the issue was:** On maps with estates nobody plays, a replay recorded by the host could put one of their buildings in a different place than in the real match, and slowly drift away from it.
 - **What we changed:** New replays play those buildings exactly as they were placed. Replays the host has already recorded can still go wrong, but another player's replay of the same match is fine.
 
+### [Feature] - Keys for Troop Formations
+
+- **What the issue was:** Changing the formation of your troops meant finding and clicking the Line, Column, Defensive Knot or Open Order button on the troop panel every time.
+- **What we changed:** Number pad 1 puts your selected troops into Line, 2 into Column, 3 into Defensive Knot and 4 into Open Order, exactly as the buttons do, and your troops answer with the same line. You can change the keys, or switch them off, in the settings panel. Only you need the patch.
+
 ### [Feature] - See Who a Multiplayer Match Is Waiting For
 
 - **What the issue was:** When one player's connection dropped out, the match froze for everyone for up to 25 seconds, and the game only said "Waiting for players..." without saying who.

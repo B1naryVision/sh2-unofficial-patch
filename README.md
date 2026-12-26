@@ -95,6 +95,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Multiplayer browser lists hosts from every region, not just nearby ones](docs/bugs/lobby-search-range.md) | `base+0x3e07bd` | Unreleased |
 | [Recovery saves: continue a multiplayer match after a desync or crash, from its replay](docs/features/recovery-saves.md) | `base+0x2b370`, `base+0x508484`, `base+0x5e2c54`, `base+0x5e2c48` | Unreleased |
 | [Replays recorded by the host no longer drift when a computer-run estate builds](docs/features/multiplayer-replays.md#computer-run-estates) | `base+0x599ccc` | Unreleased |
+| [Formation hotkeys: `Numpad1` Line, `Numpad2` Column, `Numpad3` Defensive Knot, `Numpad4` Open Order](docs/features/formation-hotkeys.md) | `base+0xf3360` | Unreleased |
 
 ---
 

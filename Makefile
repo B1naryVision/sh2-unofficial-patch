@@ -79,6 +79,7 @@ SRCS = src/dllmain.cpp \
        src/patches/mapEdgeCrash.cpp \
        src/patches/stopTroopsHotkey.cpp \
        src/patches/attackHotkey.cpp \
+       src/patches/formationHotkeys.cpp \
        src/patches/zoomSpeed.cpp \
        src/patches/panSpeed.cpp \
        src/patches/zoomLimit.cpp \
