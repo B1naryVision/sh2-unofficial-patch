@@ -113,6 +113,7 @@ SRCS = src/dllmain.cpp \
        src/replay/replayTrace.cpp \
        src/replay/replayViewer.cpp \
        src/replay/replayVision.cpp \
+       src/replay/resyncProbe.cpp \
        src/replay/seekProbe.cpp \
        src/replay/spectatorGuard.cpp
 

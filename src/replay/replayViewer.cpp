@@ -1504,6 +1504,15 @@ bool replayViewerSetUpdateOverride(uint32_t updates) {
     return true;
 }
 
+bool replayViewerLiveHold(bool on) {
+    if (!s_loopHooked || (on && spectatorGuardActive())) {
+        return false;
+    }
+
+    g_viewerSimPaused = on ? 1 : 0;
+    return true;
+}
+
 void replayViewerRequestSpeed(uint32_t speed) {
     InterlockedExchange(&s_speedRequest, (LONG)clampSpeed((int)speed));
 }

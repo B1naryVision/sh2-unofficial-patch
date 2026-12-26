@@ -15,6 +15,7 @@
 #include "../replay/replayTrace.h"
 #include "../replay/replayViewer.h"
 #include "../replay/replayVision.h"
+#include "../replay/resyncProbe.h"
 #include "../replay/seekProbe.h"
 #include "../replay/spectatorGuard.h"
 #include "attackHotkey.h"
@@ -102,6 +103,9 @@ void applyUnofficialPatches() {
     installRecoverySettings();
     // Debug builds only: replay seeking measurements (seek_probe.txt).
     installSeekProbe();
+    // Debug builds only: mid-match save and reload in a live match
+    // (resync_probe.txt). After the chat observer's other users and the player.
+    installResyncProbe();
     // Debug builds only: per-second lag measurements in every live match
     // (lag_probe.txt).
     installLagProbe();

@@ -71,6 +71,12 @@ void replayViewerRequestSpeed(uint32_t speed);
 // time debt when it stops overriding, or the next frames burst.
 bool replayViewerSetUpdateOverride(uint32_t updates);
 
+// Skips every simulation update while on, through the same loop-site detour as
+// the viewer's pause, in a live match. Neither the job counter nor the world
+// advances, so lockstep peers wait for this client. Refused during playback.
+// The caller turns it off; the viewer never touches it outside a playback.
+bool replayViewerLiveHold(bool on);
+
 // The replay session reports the end of the recording: the viewer holds the
 // simulation paused and shows the panel with an end notice. Cleared when the
 // playback ends.

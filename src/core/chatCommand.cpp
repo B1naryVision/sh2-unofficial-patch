@@ -26,7 +26,7 @@ static const uintptr_t PANEL_CARET_OFF = 0x334; // cleared alongside the text on
 static const uint8_t CHAT_SUBMIT_BYTES[] = {0x55, 0x8b, 0xec, 0x6a, 0xff};
 
 static const int MAX_COMMANDS = 8;
-static const int MAX_OBSERVERS = 4;
+static const int MAX_OBSERVERS = 8;
 
 typedef void(__attribute__((thiscall)) * AssignFn)(
     void *dest, const GameWString *src, uint32_t pos, uint32_t len
