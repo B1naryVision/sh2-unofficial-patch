@@ -39,6 +39,10 @@ void installReplayViewer();
 Hotkey replayViewerBinding();
 void replayViewerSetBinding(const Hotkey &hk);
 
+// Pause and resume ([hotkeys] ReplayPause, `P` by default).
+Hotkey replayViewerPauseBinding();
+void replayViewerSetPauseBinding(const Hotkey &hk);
+
 // Skip ahead a minute ([hotkeys] ReplaySkip, `.` by default). The panel's
 // timeline and +30 s / +1 min / +5 min buttons skip too (replaySeeker.h).
 Hotkey replayViewerSkipBinding();

@@ -27,3 +27,9 @@ void installReplayVision();
 Hotkey replayFreeViewBinding();
 void replayFreeViewSetBinding(const Hotkey &hk);
 bool replayFreeViewInstalled();
+
+// Ally vision, for the settings panel; applies on the next frame. Failed: the
+// game's code did not match, so it cannot be switched on.
+bool replayAllyVision();
+void replaySetAllyVision(bool on);
+bool replayAllyVisionFailed();

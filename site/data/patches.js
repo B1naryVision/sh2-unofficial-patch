@@ -248,7 +248,7 @@ const PATCHES = [
     title:"Continue a match after a crash",
     was:"When a multiplayer match went out of sync or crashed, it was over, however long you had been playing.",
     now:"If someone in the match was recording replays, you can save the match from the replay and carry on in a new lobby, with buildings, troops, gold and match rules as they were. Not everyone has to be there: a castle nobody takes simply stands idle.",
-    how:"Switch on Multiplayer replays in the settings panel (Ctrl+Shift+O) before you play. After a crash, load the replay, press ] and click Skip to end, save. Then host a multiplayer lobby, pick the map called Recovery with the date and the players' names, give out the castles and start. Everyone in the lobby needs a patch version that can continue a recovered match, and computer players are not supported."
+    how:"Switch on Record multiplayer on the Replays page of the settings menu (Ctrl+Shift+O) before you play. After a crash, load the replay, press ] and click Skip to end, save. Then host a multiplayer lobby, pick the map called Recovery with the date and the players' names, give out the castles and start. Everyone in the lobby needs a patch version that can continue a recovered match, and computer players are not supported."
   },
   {
     id:"stuck-worker-crime", cat:"multiplayer", kind:"fix", version:"0.8.0", mp:"all",
@@ -320,11 +320,18 @@ const PATCHES = [
     how:"Press J. Prefer the old behaviour? Set SiegeCampJumpOnSecondPress to 0 in the settings file."
   },
   {
+    id:"game-keys", cat:"controls", kind:"feature", version:"next", mp:"solo",
+    title:"Change the game's own keys",
+    was:"The game's keys could not be changed, even the ones you never use or that sit in an awkward place.",
+    now:"You can move the keys for panning, rotating and zooming, opening buildings, wall types, pause, game speed and the ten taunts, or switch them off. A shortcut that takes a key has it to itself, so nothing happens twice. Everything starts on the normal keys.",
+    how:"Press Ctrl+Shift+O in game, pick a page, click a shortcut and press the new key. The menu tells you if another shortcut lost its key. Reset this page puts a page back to normal. Group numbers, Enter and Esc cannot be changed."
+  },
+  {
     id:"rebind", cat:"controls", kind:"feature", version:"0.6.0", mp:"solo",
     title:"Change any of the patch's keys, in game",
     was:"Changing a shortcut meant quitting, opening a settings file in a text editor and typing the right key name — awkward for anyone who would rather not touch config files.",
-    now:"A panel inside the game lists every shortcut the patch adds. Click one, press the key you want, and it is saved for next time.",
-    how:"Press Ctrl+Shift+O in game. [x] clears a shortcut, Esc closes the panel, and any two shortcuts sharing a key are highlighted so you can spot the clash. Combinations like Ctrl+Shift+H work too."
+    now:"A menu inside the game lists every shortcut. Click one, press the key you want, and it is saved for next time.",
+    how:"Press Ctrl+Shift+O in game. [x] clears a shortcut and Esc closes the menu. A new shortcut takes its key from whatever had it, and the menu tells you what that was. Combinations like Ctrl+Shift+H work too."
   },
   {
     id:"settings-panel", cat:"controls", kind:"improvement", version:"0.7.0", mp:"solo",
@@ -404,7 +411,7 @@ const PATCHES = [
     title:"Watch your multiplayer matches again",
     was:"The game has no replays, so once a multiplayer match was over there was no way to see it again.",
     now:"Every multiplayer match you play can be saved as a replay and watched later from a spectator's seat, with live stats for every player, a speed slider and a free camera. It plays under the same match rules the match had, such as ballista auto-fire.",
-    how:"Switch on Multiplayer replays in the settings panel (Ctrl+Shift+O). After a match, open Load and pick the save named after the match's teams, such as Alice+Bob vs Carol+Dave. Press ] for the stats panel, P to pause and F for free view. To skip ahead or jump back, click the panel's timeline, use its buttons, or press . and , for a minute at a time. To share a replay, send both the save and the .s2replay file next to it. The patch keeps your 10 newest replays and never deletes one someone sent you. It is still experimental: recording saves the game a moment after the match starts, which can cause a short pause."
+    how:"Switch on Record multiplayer on the Replays page of the settings menu (Ctrl+Shift+O). After a match, open Load and pick the save named after the match's teams, such as Alice+Bob vs Carol+Dave. Press ] for the stats panel, P to pause and F for free view. To skip ahead or jump back, click the panel's timeline, use its buttons, or press . and , for a minute at a time. To share a replay, send both the save and the .s2replay file next to it. The patch keeps your 10 newest replays and never deletes one someone sent you. It is still experimental: recording saves the game a moment after the match starts, which can cause a short pause."
   }
 ];
 
@@ -415,7 +422,10 @@ const PATCHES = [
 const HISTORY = [
   { v:"next", date:"", items:[
     "King of the Hill: the host can make one village the hill, and the first team to hold its flag long enough wins",
-    "Replays no longer miss an order given at the very moment the recording starts"
+    "Replays no longer miss an order given at the very moment the recording starts",
+    "Change the game's own keys in game: camera, buildings, walls, pause, game speed and taunts",
+    "The settings menu has six pages, with keys and options grouped by topic",
+    "A shortcut you put on one of the game's keys no longer does both things at once"
   ]},
   { v:"0.11.0", date:"", items:[
     "Continue a multiplayer match after a desync or crash, from its replay",
@@ -534,6 +544,7 @@ const SETTINGS = [
     ["ShowHill","I","Moves the camera to the hill in a King of the Hill match."],
     ["AutoMarketPanel","Backtick","Opens the automatic buying and selling panel."],
     ["ReplayPanel","RBracket","Shows or hides the stats panel while you watch a replay."],
+    ["ReplayPause","P","Pauses and resumes a replay."],
     ["ReplaySkip","Period","Skips a minute ahead while you watch a replay."],
     ["ReplaySkipBack","Comma","Jumps a minute back while you watch a replay."],
     ["ReplayFreeView","F","Free camera while you watch a replay."]

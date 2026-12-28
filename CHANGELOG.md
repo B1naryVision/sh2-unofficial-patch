@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### [Feature] - Change the Game's Own Keys
+
+- **What the issue was:** The game's keys could not be changed, even the ones you never use or that sit in an awkward place.
+- **What we changed:** Open the settings menu (`Ctrl+Shift+O`), click a shortcut and press the key you want. This works for panning, rotating and zooming, opening the barracks, market and other buildings, wall types, pause, game speed and the ten taunts, as well as for the patch's own shortcuts. If the key was already used for something else, the new shortcut takes it and the menu tells you what lost it. Everything starts on the normal keys, each page has a button that puts it back, and group numbers, `Enter` and `Esc` stay as they are. Only you need the patch.
+
+### [Feature] - Settings Menu With Pages
+
+- **What the issue was:** The settings panel had grown into one long list, with small text on smaller screens.
+- **What we changed:** It is now a menu with six pages: Camera, Troops, Castle, Interface, Multiplayer and Replays. Each page has its keys and its options together. You can also change the key that pauses a replay, and switch single-player recording and ally vision on or off there.
+
+### [Fix] - Formation Keys No Longer Move the Camera
+
+- **What the issue was:** If you put one of the patch's shortcuts on a key the game already used, such as a formation on `R`, pressing it did both things at once. The attack-move key also worked while you were typing in chat.
+- **What we changed:** A shortcut now has its key to itself, and the attack-move key is ignored while you type.
+
 ### [Feature] - King of the Hill
 
 - **What the issue was:** Stronghold Legends has a King of the Hill mode, but in Stronghold 2 the only way to win a multiplayer match was to destroy every enemy lord.

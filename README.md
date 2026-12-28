@@ -60,7 +60,8 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Auto-market with in-game editor (`` ` ``)](docs/features/auto-market.md) | `base+0x21da50`, `base+0x1e1160`, `base+0x37efb0`, `base+0x6bcfd8` | Added in v0.6.0 |
 | [Siege camp hotkey (`J`) opens the panel before moving the camera](docs/features/siege-camp-hotkey.md) | `base+0x1f2c65`, `base+0x1f2c99` | Added in v0.6.0 |
 | [Key combinations (`Ctrl`/`Shift`/`Alt`) for the patch hotkeys, plus the in-game rebind widget](docs/features/keybinding.md) | — | Added in v0.6.0 |
-| [In-game settings panel for hotkeys and every patch setting (`Ctrl+Shift+O`)](docs/features/settings-overlay.md) | — | Added in v0.6.0, extended in v0.7.0 |
+| [In-game settings menu for keys and every patch setting (`Ctrl+Shift+O`)](docs/features/settings-overlay.md) | — | Added in v0.6.0, extended in v0.7.0; pages by topic in Unreleased |
+| [Rebind the game's own keys](docs/features/game-keys.md) | — | Unreleased |
 | [Overlay panels scale to the game's resolution instead of the desktop DPI](docs/features/ui-scale.md) | — | Added in v0.6.1 |
 | [Zoom out to the furthest usable distance (opt-in)](docs/features/zoom-limit.md) | `base+0x362480` | Added in v0.7.0 |
 | [In-progress games hidden from the multiplayer browser](docs/bugs/in-progress-lobbies.md) | `base+0x3e065b`, `base+0x3e06bf` | Fixed in v0.7.0 |

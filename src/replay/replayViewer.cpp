@@ -46,11 +46,11 @@ static const int SPEED_STEP = 5;
 static const DWORD POLL_MS = 250;
 // Show / hide key, [hotkeys] ReplayPanel; rebindable from the settings panel.
 static Hotkey s_toggle = {VK_OEM_6, 0}; // ']'
-static const int PAUSE_VK = 'P';
+static Hotkey s_pauseKey = {'P', 0}; // [hotkeys] ReplayPause
 // Skip ahead ([hotkeys] ReplaySkip, '.' by default) and jump back ([hotkeys]
 // ReplaySkipBack, ','): a minute of match time per press, added to a running
 // seek's target, so three presses go three minutes. The panel has a row of
-// buttons for each way. P during a seek stops it and pauses.
+// buttons for each way. The pause key during a seek stops it and pauses.
 static Hotkey s_skipKey = {VK_OEM_PERIOD, 0};
 static Hotkey s_skipBackKey = {VK_OEM_COMMA, 0};
 static const int SKIP_KEY_SECONDS = 60;
@@ -1362,7 +1362,7 @@ bool replayViewerHandleMessage(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
             return true;
         }
 
-        if (wparam == (WPARAM)PAUSE_VK) {
+        if (hotkeyMatchesKeyDown(s_pauseKey, (int)wparam)) {
             if (!(lparam & (1 << 30))) {
                 InterlockedExchange(&s_pauseToggle, 1);
             }
@@ -1392,7 +1392,7 @@ bool replayViewerHandleMessage(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         return (hotkeyIsBound(s_toggle) && wparam == (WPARAM)s_toggle.vk) ||
                (hotkeyIsBound(s_skipKey) && wparam == (WPARAM)s_skipKey.vk) ||
                (hotkeyIsBound(s_skipBackKey) && wparam == (WPARAM)s_skipBackKey.vk) ||
-               wparam == (WPARAM)PAUSE_VK;
+               (hotkeyIsBound(s_pauseKey) && wparam == (WPARAM)s_pauseKey.vk);
     default:
         break;
     }
@@ -1544,6 +1544,10 @@ static void installLoopSiteHook() {
 
 Hotkey replayViewerBinding() { return s_toggle; }
 
+Hotkey replayViewerPauseBinding() { return s_pauseKey; }
+
+void replayViewerSetPauseBinding(const Hotkey &hk) { s_pauseKey = hk; }
+
 Hotkey replayViewerSkipBinding() { return s_skipKey; }
 
 void replayViewerSetSkipBinding(const Hotkey &hk) { s_skipKey = hk; }
@@ -1558,6 +1562,7 @@ bool replayViewerInstalled() { return true; }
 
 void installReplayViewer() {
     s_toggle = hotkeyLoad("hotkeys", "ReplayPanel", s_toggle);
+    s_pauseKey = hotkeyLoad("hotkeys", "ReplayPause", s_pauseKey);
     s_skipKey = hotkeyLoad("hotkeys", "ReplaySkip", s_skipKey);
     s_skipBackKey = hotkeyLoad("hotkeys", "ReplaySkipBack", s_skipBackKey);
     installLoopSiteHook();

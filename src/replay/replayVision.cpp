@@ -88,6 +88,7 @@ uintptr_t g_enemyVisionReal = 0;
 
 static bool s_allyEnabled = true;
 static bool s_allyPatched = false;
+static bool s_allyFailed = false;
 static bool s_freeViewReady = false;
 static Hotkey s_freeViewKey = {'F', 0};
 static volatile LONG s_freeViewRequest = 0;
@@ -140,12 +141,14 @@ static void patchAllySites() {
 
     for (int i = 0; i < ALLY_SITE_COUNT; ++i) {
         if (!callsTarget(base, ALLY_SITES[i], allied)) {
-            return; // unknown build: ally vision stays off
+            s_allyFailed = true; // unknown build: ally vision stays off
+            return;
         }
     }
 
     for (int i = 0; i < ENEMY_SITE_COUNT; ++i) {
         if (!callsTarget(base, ENEMY_SITES[i], enemy)) {
+            s_allyFailed = true;
             return;
         }
     }
@@ -205,6 +208,11 @@ static void setFreeView(uintptr_t base, uintptr_t pane, bool on) {
 }
 
 static void visionTick() {
+    // Switched on from the settings panel after starting without it.
+    if (s_allyEnabled && !s_allyPatched && !s_allyFailed) {
+        patchAllySites();
+    }
+
     const bool playing = spectatorGuardActive();
     // Ally vision is a map hack in a live match. The guard is never up in a
     // networked session, and this does not rely on that alone.
@@ -274,6 +282,12 @@ void replayFreeViewSetBinding(const Hotkey &hk) { s_freeViewKey = hk; }
 
 bool replayFreeViewInstalled() { return s_freeViewReady; }
 
+bool replayAllyVision() { return s_allyEnabled; }
+
+void replaySetAllyVision(bool on) { s_allyEnabled = on; }
+
+bool replayAllyVisionFailed() { return s_allyEnabled && s_allyFailed; }
+
 void installReplayVision() {
     s_allyEnabled = configInt("replay", "AllyVision", 1) != 0;
     s_freeViewKey = hotkeyLoad("hotkeys", "ReplayFreeView", s_freeViewKey);
@@ -283,10 +297,6 @@ void installReplayVision() {
     }
 
     s_freeViewReady = freeViewStockBytes();
-
-    if (!s_allyPatched && !s_freeViewReady) {
-        return;
-    }
 
     registerFrameTick(visionTick);
 

@@ -61,6 +61,7 @@ the game has created a device to read a backbuffer size from
 | --- | --- | --- | --- |
 | `[hotkeys]` | `SettingsPanel` | `Ctrl+Shift+O` | Open the in-game settings panel, which rebinds the keys below and writes them back here ([settings-overlay.md](settings-overlay.md)); `None` removes the panel |
 | `[hotkeys]` | `ReplayPanel` | `RBracket` | Show or hide the replay panel while watching a replay ([multiplayer-replays.md](multiplayer-replays.md)) |
+| `[hotkeys]` | `ReplayPause` | `P` | Pause and resume a replay ([multiplayer-replays.md](multiplayer-replays.md)) |
 | `[hotkeys]` | `ReplaySkip` | `Period` | Skip a minute ahead while a replay plays; presses add up ([replay-seeking.md](replay-seeking.md)) |
 | `[hotkeys]` | `ReplaySkipBack` | `Comma` | Jump a minute back while a replay plays; presses add up ([replay-seeking.md](replay-seeking.md)) |
 | `[hotkeys]` | `ReplayFreeView` | `F` | Free view while watching a replay: hides the HUD, the middle mouse button turns and tilts the camera ([multiplayer-replays.md](multiplayer-replays.md)) |
@@ -72,6 +73,7 @@ the game has created a device to read a backbuffer size from
 | `[hotkeys]` | `FormationOpen` | `Numpad4` | Put the selected troops into Open Order formation ([formation-hotkeys.md](formation-hotkeys.md)) |
 | `[hotkeys]` | `DismountTower` | `U` | Set troops riding a siege tower down behind it ([tower-riders.md](tower-riders.md)) |
 | `[hotkeys]` | `ShowHill` | `I` | Move the camera to the hill in a King of the Hill match ([king-of-the-hill.md](king-of-the-hill.md)) |
+| `[gamekeys]` | 40 names | stock keys | The game's own shortcuts; only changed ones are written ([game-keys.md](game-keys.md)) |
 | `[hotkeys]` | `LobbyPanel` | `Ctrl+Shift+L` | Show or hide the lobby patch panel ([lobby-panel.md](lobby-panel.md)); it appears by itself in the multiplayer lobby |
 | `[hotkeys]` | `AutoMarketPanel` | `` ` `` | Toggle the auto-market editor overlay ([auto-market.md](auto-market.md)); `None` disables the whole feature |
 | `[camera]` | `ZoomSpeedMultiplier` | `1.0` | Camera zoom speed factor ([zoom-speed.md](zoom-speed.md)); `1.0` leaves the game code untouched |

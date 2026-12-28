@@ -4,6 +4,7 @@
 #include "../core/exeBase.h"
 #include "../core/hotkey.h"
 #include "../patches/endgameStats/killTracker.h"
+#include "../patches/gameKeys.h"
 #include "replayOrderSounds.h"
 #include "replaySession.h"
 #include "replayViewer.h"
@@ -69,22 +70,30 @@ static bool blocksMessage(UINT msg, WPARAM wparam) {
     switch (msg) {
     // Mouse buttons reach the game only while an in-match popup (the ESC menu)
     // is up, so its buttons work. The middle button is camera input (see
-    // isCameraKey) and always passes.
+    // isCameraKey) unless the player gave it another meaning.
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
     case WM_LBUTTONDBLCLK:
     case WM_RBUTTONDOWN:
     case WM_RBUTTONUP:
     case WM_RBUTTONDBLCLK:
+        return !replayViewerMenuOpen();
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+    case WM_MBUTTONDBLCLK:
+        return !isCameraKey((WPARAM)gameKeysStockVk(VK_MBUTTON));
     case WM_XBUTTONDOWN:
     case WM_XBUTTONUP:
-    case WM_XBUTTONDBLCLK:
-        return !replayViewerMenuOpen();
+    case WM_XBUTTONDBLCLK: {
+        const int button = HIWORD(wparam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
+        return !replayViewerMenuOpen() && !isCameraKey((WPARAM)gameKeysStockVk(button));
+    }
     case WM_KEYDOWN:
     case WM_KEYUP:
     case WM_SYSKEYDOWN:
     case WM_SYSKEYUP:
-        return !isCameraKey(wparam);
+        // What the key means to the game, which the player may have changed.
+        return !isCameraKey((WPARAM)gameKeysStockVk((int)wparam));
     // A character code is not a virtual-key code ('%' is VK_LEFT, 'W' is a
     // shifted w), and the camera keys act as key events, so no character is
     // camera input.

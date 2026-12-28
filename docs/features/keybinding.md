@@ -143,7 +143,7 @@ the host can call it unconditionally.
 
 | Input while listening | Result |
 | --- | --- |
-| Any ordinary key | bound, with the modifiers held at that moment |
+| Any ordinary key | bound, with the modifiers held at that moment (the settings menu then refuses keys the game keeps for itself) |
 | Bare Ctrl / Shift / Alt | swallowed, keeps listening (it is half a combination) |
 | `Esc` | cancels; the binding is unchanged |
 | Middle / Mouse4 / Mouse5 | bound (with modifiers) |

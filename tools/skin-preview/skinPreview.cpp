@@ -7,19 +7,19 @@
 //   make skin-preview
 //   tools/skin-preview/skin-preview.exe "<game dir>" "<output dir>"
 //
-// Writes settings-100.bmp, settings-70.bmp, hud-100.bmp, notice-100.bmp and
-// lobby-100.bmp. The HUD panels are drawn translucent in game; composite the HUD
-// sample over a screenshot to judge that.
+// Writes settings-<page>-<scale>.bmp for every page of the settings menu,
+// hud-100.bmp, notice-100.bmp and lobby-100.bmp. The HUD panels are drawn translucent in game;
+// composite the HUD sample over a screenshot to judge that.
 
 #include "core/config.h"
 #include "core/d3dHook.h"
-#include "core/hotkey.h"
-#include "core/keybindWidget.h"
-#include "core/optionWidget.h"
 #include "core/overlayPanel.h"
 #include "core/overlaySkin.h"
 #include "core/overlayTheme.h"
+#include "patches/settingsMenu.h"
+#include "patches/settingsRows.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <windows.h>
 
@@ -119,161 +119,56 @@ static void canvasSave(Canvas &c, const char *dir, const char *name) {
     DeleteObject(c.dib);
 }
 
-// ── settings sample ─────────────────────────────────────────────────────────────
-// The settings panel's structure (settingsOverlay.cpp) with sample rows: an
-// ornate frame, the title plate, a gilt section per list, keybind buttons,
-// sliders, choices, switches and the divider over the footers.
-struct KeyRow {
-    const char *label;
-    Hotkey key;
-};
+// ── settings menu ───────────────────────────────────────────────────────────────
+// The shipped menu itself (settingsRows.cpp, settingsMenu.cpp) over stand-in
+// features (featureStubs.cpp), one image per page.
+static int findKeyRow(const char *label) {
+    for (int i = 0; i < settingsKeyRowCount(); ++i) {
+        if (strcmp(settingsKeyRow(i).label, label) == 0) {
+            return i;
+        }
+    }
 
-struct OptRow {
-    const char *label;
-    bool slider;
-    int value, min, max;
-    const char *trail;
-};
+    printf("no shortcut row called %s\n", label);
+    exit(1);
+}
 
-static const char *const CHOICE_LIMIT[] = {"Vanilla", "Auto"};
-static const char *const CHOICE_SIEGE[] = {"Jump at once", "Open first"};
-static const char *const CHOICE_SWITCH[] = {"Off", "On"};
-
-static void paintSettings(const char *outDir, int scale, const char *name) {
-    const KeyRow keys[] = {
-        {"Stop selected troops", {'H', 0}},
-        {"Attack-move toggle", {'A', 0}},
-        {"Dismount siege tower", {'D', HK_SHIFT}},
-        {"Auto-market panel", {VK_F6, 0}},
-        {"Replay skip ahead", {VK_RIGHT, 0}},
-        {"Replay free view", {0, 0}},
-        {"This settings panel", {'O', HK_CTRL | HK_SHIFT}},
+static void paintSettings(const char *outDir, int scale) {
+    static const char *const FILE_NAMES[PAGE_COUNT] = {
+        "camera", "troops", "castle", "interface", "multiplayer", "replays",
     };
-    const int keyCount = sizeof(keys) / sizeof(keys[0]);
 
-    HFONT body = overlayPanelFont(12, false, scale);
-    HFONT title = overlayPanelFont(16, true, scale);
-    int line = overlayPanelLineHeight(body);
-    int titleLine = overlayPanelLineHeight(title);
-    int inset = overlaySkinFrameInset(SKIN_FRAME_ORNATE, scale);
-    int secPad = overlaySkinSectionInset(scale);
-    int pad = overlayScaleBy(10, scale);
-    int boxH = line + pad;
-    int rowH = boxH + overlayScaleBy(6, scale);
-    int margin = inset + secPad + overlayScaleBy(4, scale);
-    int ctrlL = margin + overlayScaleBy(220, scale);
-    int ctrlR = ctrlL + overlayScaleBy(170, scale);
-    int trailL = ctrlR + overlayScaleBy(8, scale);
-    int frameR = trailL + overlayScaleBy(60, scale) + secPad;
-    int w = frameR + inset;
+    char message[SETTINGS_MESSAGE_MAX] = {0};
+    SettingsLayout layout;
+    settingsMenuBuild(layout, scale);
 
-    int plateTop = inset;
-    int plateBottom = plateTop + titleLine + 2 * overlayScaleBy(6, scale);
-    int hintY = plateBottom + overlayScaleBy(6, scale);
-    int keysBoxTop = hintY + line + overlayScaleBy(8, scale);
-    int keysHeadY = keysBoxTop + secPad;
-    int keysTop = keysHeadY + line + overlayScaleBy(4, scale);
-    int keysBoxBottom = keysTop + keyCount * rowH + secPad;
-    int optsBoxTop = keysBoxBottom + overlayScaleBy(10, scale);
-    int optsHeadY = optsBoxTop + secPad;
-    int optsTop = optsHeadY + line + overlayScaleBy(4, scale);
-    int optCount = 7;
-    int optsBoxBottom = optsTop + optCount * rowH + secPad;
-    int sepY = optsBoxBottom + overlayScaleBy(6, scale);
-    int footerY = sepY + overlaySkinDividerHeight(scale) + overlayScaleBy(2, scale);
-    int statusY = footerY + line + overlayScaleBy(2, scale);
-    int h = statusY + line + inset;
+    // What a player sees after taking a key two of the game's shortcuts share.
+    KeyRow &column = settingsKeyRow(findKeyRow("Column formation"));
+    settingsAssignKey(column, column.def, message);
+    settingsAssignKey(column, {'R', 0}, message);
+    printf("status: %s\n", message);
 
-    Canvas c;
+    for (int page = 0; page < PAGE_COUNT; ++page) {
+        SettingsView view = {page, page == PAGE_CASTLE, nullptr, THEME_HIGHLIGHT};
+        settingsMenuPlaceWidgets(layout, page);
 
-    if (!canvasOpen(c, w, h)) {
-        return;
-    }
-
-    HDC dc = c.dc;
-    overlaySkinPanel(dc, w, h, SKIN_FRAME_ORNATE, scale);
-    overlaySkinTitlePlate(dc, inset, plateTop, frameR, plateBottom, scale);
-    overlaySkinSection(dc, inset, keysBoxTop, frameR, keysBoxBottom, scale);
-    overlaySkinSection(dc, inset, optsBoxTop, frameR, optsBoxBottom, scale);
-
-    SelectObject(dc, title);
-    overlayPanelTextCentered(
-        dc, inset, frameR, plateTop + overlayScaleBy(6, scale), "Patch Settings", THEME_TITLE
-    );
-    SelectObject(dc, body);
-    overlayPanelTextCentered(
-        dc, inset, frameR, hintY,
-        "Click a shortcut then press a key; drag a slider or click a switch.", THEME_DIM
-    );
-
-    int boxTop = overlayScaleBy(3, scale);
-    int labelY = boxTop + (boxH - line) / 2;
-
-    overlayPanelText(dc, margin, keysHeadY, "Shortcuts", THEME_HEAD);
-
-    for (int i = 0; i < keyCount; ++i) {
-        int top = keysTop + i * rowH;
-        KeybindWidget kw;
-        keybindWidgetInit(kw, keys[i].key, ctrlL, top + boxTop, ctrlR, top + boxTop + boxH);
-
-        if (i == 2) {
-            kw.capturing = true;
+        if (page == PAGE_TROOPS) {
+            view.status = message;
+            settingsKeyRow(findKeyRow("Dismount siege tower")).widget.capturing = true;
         }
 
-        overlayPanelText(dc, margin, top + labelY, keys[i].label, i == 4 ? THEME_BAD : THEME_TEXT);
-        keybindWidgetDraw(kw, dc, nullptr);
-        overlaySkinBox(dc, trailL, top + boxTop, trailL + boxH, top + boxTop + boxH, false);
-        overlayPanelTextCentered(dc, trailL, trailL + boxH, top + labelY, "x", THEME_DIM);
-    }
+        Canvas c;
 
-    overlayPanelText(dc, margin, optsHeadY, "Options", THEME_HEAD);
-
-    const OptRow opts[] = {
-        {"Camera zoom speed", true, 15, 5, 30, "1.5x"},
-        {"Camera pan speed", true, 12, 5, 30, "1.2x"},
-        {"Zoom out limit", false, 1, 0, 1, nullptr},
-        {"Siege camp shortcut", false, 1, 0, 1, nullptr},
-        {"Attack voices", false, 1, 0, 1, nullptr},
-        {"Multiplayer replays", false, 0, 0, 1, nullptr},
-        {"Panel size", true, 0, 0, 20, "Auto"},
-    };
-    const char *const *choices[] = {nullptr,       nullptr,       CHOICE_LIMIT, CHOICE_SIEGE,
-                                    CHOICE_SWITCH, CHOICE_SWITCH, nullptr};
-
-    for (int i = 0; i < optCount; ++i) {
-        int top = optsTop + i * rowH;
-        OptionWidget ow;
-
-        overlayPanelText(dc, margin, top + labelY, opts[i].label, THEME_TEXT);
-
-        if (opts[i].slider) {
-            optionWidgetInitSlider(
-                ow, opts[i].value, opts[i].min, opts[i].max, 1, ctrlL, top + boxTop, ctrlR,
-                top + boxTop + boxH
-            );
-        } else {
-            optionWidgetInitChoice(
-                ow, opts[i].value, choices[i], 2, ctrlL, top + boxTop, ctrlR, top + boxTop + boxH
-            );
+        if (!canvasOpen(c, layout.panelW, layout.panelH)) {
+            return;
         }
 
-        optionWidgetDraw(ow, dc);
+        settingsMenuPaint(c.dc, layout, view);
 
-        if (opts[i].trail) {
-            overlayPanelText(dc, trailL, top + labelY, opts[i].trail, THEME_TEXT);
-        }
+        char name[64];
+        snprintf(name, sizeof(name), "settings-%s-%d.bmp", FILE_NAMES[page], scale);
+        canvasSave(c, outDir, name);
     }
-
-    overlaySkinDivider(dc, inset, frameR, sepY, scale);
-    overlayPanelTextCentered(
-        dc, inset, frameR, footerY,
-        "Esc closes  -  [x] clears a shortcut  -  changes apply as you make them", THEME_DIM
-    );
-    overlayPanelTextCentered(
-        dc, inset, frameR, statusY, "Saved to sh2-unofficial-patch.ini", THEME_GOOD
-    );
-
-    canvasSave(c, outDir, name);
 }
 
 // ── HUD sample ──────────────────────────────────────────────────────────────────
@@ -469,8 +364,8 @@ int main(int argc, char **argv) {
         printf("game font not found; text falls back to Segoe UI\n");
     }
 
-    paintSettings(argv[2], 100, "settings-100.bmp");
-    paintSettings(argv[2], 70, "settings-70.bmp");
+    paintSettings(argv[2], 100);
+    paintSettings(argv[2], 60);
     paintHud(argv[2], 100);
     paintNotice(argv[2], 100);
     paintLobby(argv[2], 100);

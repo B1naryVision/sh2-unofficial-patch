@@ -1,61 +1,54 @@
-# In-game Settings Overlay
+# In-game Settings Menu
 
-**Status:** Added in v0.6.0; extended to every ini option in v0.7.0
-**Patch type:** No game-code change — a Direct3D-drawn panel
-(`src/patches/settingsOverlay.cpp`) plus the shared panel plumbing
-(`src/core/overlayPanel.cpp`) and two controls
-(`src/core/keybindWidget.cpp`, `src/core/optionWidget.cpp`)
+**Status:** Added in v0.6.0; extended to every ini option in v0.7.0; six pages and
+the game's own keys in Unreleased
+**Patch type:** No game-code change: a Direct3D-drawn panel
+
+| File | Holds |
+| --- | --- |
+| `src/patches/settingsRows.cpp` | what the menu lists: every shortcut and option, its page, its default, and who loses a key when it moves |
+| `src/patches/settingsMenu.cpp` | geometry and painting, integer-only |
+| `src/patches/settingsOverlay.cpp` | the window side: open, close, clicks, drags, the status line |
+| `src/core/overlayPanel.cpp`, `keybindWidget.cpp`, `optionWidget.cpp` | shared panel plumbing and the two controls |
 
 ---
 
 ## What it does
 
-Opens over the game with **`Ctrl+Shift+O`** and exposes everything
-`sh2-unofficial-patch.ini` holds — every patch hotkey and every patch option —
-as controls, instead of the player editing a text file between launches.
-Changes apply to the running game as they are made and are written back to the
-ini, so they survive a restart.
+Opens over the game with **`Ctrl+Shift+O`**. A list of pages on the left, the open
+page on the right with its shortcuts first and its options below. Changes apply
+to the running game as they are made and are written back to the ini.
 
-Two lists in one panel:
+- **Shortcuts**: a label, the current key as a button, and an `[x]` that clears
+  it. Click the button and press the new key, with any of Ctrl/Shift/Alt. `Esc`
+  cancels the capture, `Esc` again closes the menu. The control is documented in
+  [keybinding.md](keybinding.md).
+- **Options**: a slider for a number, a switch for a choice. Both apply live,
+  because values like a camera speed are chosen by feel.
 
-- **Shortcuts** — a label, the current binding as a button, and an `[x]` that
-  clears it. Click the button, press the new key (with any of Ctrl/Shift/Alt),
-  and it is bound; `Esc` cancels the capture, `Esc` again closes the panel. The
-  capture control itself is documented in [keybinding.md](keybinding.md).
-- **Options** — a slider for a number, a switch for a choice. Both apply live,
-  which is the point of the section: values like a camera speed are chosen by
-  feel, and feel cannot be read off a config file.
+The panel is sized for its largest page, so it never moves when the page
+changes. The open page is remembered until the game closes.
 
-| Shortcut row | Ini key | Feature |
+| Page | Shortcuts | Options |
 | --- | --- | --- |
-| Stop selected troops | `StopTroops` | [stop-troops-hotkey.md](stop-troops-hotkey.md) |
-| Attack-move toggle | `AttackToggle` | [attack-move-hotkey.md](attack-move-hotkey.md) |
-| Line formation | `FormationLine` | [formation-hotkeys.md](formation-hotkeys.md) |
-| Column formation | `FormationColumn` | [formation-hotkeys.md](formation-hotkeys.md) |
-| Defensive knot formation | `FormationKnot` | [formation-hotkeys.md](formation-hotkeys.md) |
-| Open order formation | `FormationOpen` | [formation-hotkeys.md](formation-hotkeys.md) |
-| Auto-market panel | `AutoMarketPanel` | [auto-market.md](auto-market.md) |
-| Lobby patch panel | `LobbyPanel` | [lobby-panel.md](lobby-panel.md) |
-| Replay panel | `ReplayPanel` | [multiplayer-replays.md](multiplayer-replays.md) |
-| Replay skip ahead | `ReplaySkip` | [replay-seeking.md](replay-seeking.md) |
-| Replay jump back | `ReplaySkipBack` | [replay-seeking.md](replay-seeking.md) |
-| Replay free view | `ReplayFreeView` | [multiplayer-replays.md](multiplayer-replays.md) |
-| This settings panel | `SettingsPanel` | this doc |
+| Camera | pan, rotate, zoom, view from above, go to keep / lord / next lord / next estate, show the hill | zoom speed, pan speed, zoom out limit |
+| Troops | stop, attack-move, four formations, dismount siege tower | attack voices |
+| Castle | seven building panels, rotate building, four wall types, auto-market panel | siege camp shortcut, shift-click recruits |
+| Interface | pause, game speed, hide interface, minimap zoom, this menu | panel size |
+| Multiplayer | taunts 1 to 10, lobby patch panel | started games in the list, who the match waits for |
+| Replays | replay panel, pause, skip, jump back, free view | record multiplayer, record single player, ally vision, replays to keep, recovery saves to keep |
 
-| Option row | Ini key | Control | Feature |
-| --- | --- | --- | --- |
-| Camera zoom speed | `[camera] ZoomSpeedMultiplier` | slider, 0.1x–10.0x | [zoom-speed.md](zoom-speed.md) |
-| Camera pan speed | `[camera] PanSpeedMultiplier` | slider, 0.1x–10.0x | [pan-speed.md](pan-speed.md) |
-| Zoom out limit | `[camera] ZoomOutLimit` | Vanilla / Auto | [zoom-limit.md](zoom-limit.md) |
-| Siege camp shortcut | `[interface] SiegeCampJumpOnSecondPress` | Jump at once / Open first | [siege-camp-hotkey.md](siege-camp-hotkey.md) |
-| Attack voices | `[sound] AttackVoices` | Off / On | [attack-voices.md](attack-voices.md) |
-| Shift-click recruits | `[recruitment] RecruitmentShiftMultiplier` | slider, Off–100 | [shift-click-recruitment.md](shift-click-recruitment.md) |
-| Started games in the list | `[multiplayer] HideInProgressLobbies` | Show all / Hide started | [in-progress-lobbies.md](../bugs/in-progress-lobbies.md) |
-| Who the match waits for | `[multiplayer] WaitingNotice` | Off / On | [wait-notice.md](wait-notice.md) |
-| Recovery saves to keep | `[replay] MaxRecoverySaves` | slider, 1–99 | [recovery-saves.md](recovery-saves.md) |
-| Panel size | `[ui] Scale` | slider, Auto–300% | [ui-scale.md](ui-scale.md) |
+The game's own shortcuts are documented in [game-keys.md](game-keys.md). Rows
+drawn dim are keys the game keeps for itself (control groups, bookmarks, chat,
+fullscreen, screenshot, `Esc`): listed so a player knows they are taken.
 
-`[matchrules]` is deliberately not here either: those are settings of a match, chosen by the
+Adding a shortcut is one `patchKey(...)` line in `settingsRows.cpp` plus three
+accessors on the feature (`xxxBinding` / `xxxSetBinding` / `xxxInstalled`);
+adding an option is one `slider(...)` or `choice(...)` line. `make skin-preview`
+renders every page from the shipped code; add the accessors to
+`tools/skin-preview/featureStubs.cpp` too.
+
+`[matchrules]` is deliberately not here: those are settings of a match, chosen by the
 host in the [lobby panel](lobby-panel.md), not personal settings.
 
 The `[preset:NAME]` sections are deliberately not here: they are auto-market
@@ -133,8 +126,9 @@ Three states the panel has to be honest about:
 
 ## Feeling a camera change with the panel open
 
-The panel swallows all keyboard input while it is up, so the game's keyboard
-pan keys do nothing behind it. **The mouse still reaches the game**: the wheel
+The panel swallows every key press while it is up, so the game's keyboard
+pan keys do nothing behind it. Key *releases* are let through: a pan key held
+while the menu opens would otherwise stay down for the game. **The mouse still reaches the game**: the wheel
 zooms (`WM_MOUSEWHEEL` is never swallowed) and pushing the cursor to a screen
 edge pans, because edge panning is polled from the cursor position rather than
 delivered as a message ([pan-speed.md](pan-speed.md)). Between them both camera
@@ -180,14 +174,27 @@ install-time decision. Restarting applies the ini value properly.
 **The panel's own row cannot be cleared** (`allowUnbind = false`): unbinding the
 only way back into the panel would lock the player out with no in-game recovery.
 
-## Conflicts
+## Moving a key that is in use
 
-Two rows bound to the same key are drawn in red. Nothing prevents it — the
-panel just tells the truth about it, because which one wins is decided by
-window-subclass order, not by anything the player can see. There is
-deliberately no check against the *game's* own bindings: the stock hotkeys are
-hardcoded in a switch (CLAUDE.md, "Finding the Game's Own Keyboard Shortcuts")
-and cannot be enumerated reliably.
+**The new shortcut takes the key.** `settingsAssignKey` looks at every other row
+that listens at the same time (`KeyContext` in `keyMap.h`) and:
+
+- sets a patch shortcut that had the key to `None`, in the ini too;
+- does the same for a game shortcut the player had moved there;
+- leaves a game shortcut on its *stock* key alone. The key map works out that it
+  is outranked, so it gets the key back by itself when that is free again.
+
+The status line names whatever lost its key. Two things are refused, with the
+reason shown: a key the game keeps for itself (`keyMapIsFixed`), and the key that
+opens this menu. Replay keys and match keys may share a key, since they never
+listen at the same time; the camera keys count as both.
+
+Two patch shortcuts on one key can still come from a hand-edited ini. Those rows
+are drawn in red.
+
+**Reset this page** asks for a second click, then puts the page's keys and options
+back to how they ship. A default key that is in use on another page is taken back
+from there, and the status line says so.
 
 ## Two overlays, one window
 

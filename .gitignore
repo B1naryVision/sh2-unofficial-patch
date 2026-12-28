@@ -39,4 +39,5 @@ tools/win/*.exe
 # Host test binary (make test)
 tests/replay-tests
 tests/skin-tests
+tests/keymap-tests
 tools/skin-preview/skin-preview.exe

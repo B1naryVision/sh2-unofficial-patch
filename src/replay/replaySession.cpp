@@ -1605,6 +1605,10 @@ bool replaySessionRecordMultiplayer() { return s_recordMp; }
 
 void replaySessionSetRecordMultiplayer(bool on) { s_recordMp = on; }
 
+bool replaySessionRecordSinglePlayer() { return s_recordSp; }
+
+void replaySessionSetRecordSinglePlayer(bool on) { s_recordSp = on; }
+
 int replaySessionMaxReplays() { return s_maxReplays; }
 
 void replaySessionSetMaxReplays(int keep) {

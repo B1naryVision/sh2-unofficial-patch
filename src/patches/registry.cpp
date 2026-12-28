@@ -24,6 +24,7 @@
 #include "barracksCrash.h"
 #include "endgameStats.h"
 #include "formationHotkeys.h"
+#include "gameKeys.h"
 #include "handshake.h"
 #include "introSkip.h"
 #include "knightCatapultCrash.h"
@@ -51,6 +52,9 @@
 void applyUnofficialPatches() {
     loadConfig();
 
+    // Before every other patch that subclasses the window: it hands the game its
+    // keys, and the others must see what the player pressed.
+    installGameKeys();
     installKnightCatapultCrashFix();
     installMpAiEnable();
     installIntroSkip();

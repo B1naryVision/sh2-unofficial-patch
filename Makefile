@@ -21,6 +21,7 @@ RES      = src/d3d9.res.o
 SRCS = src/dllmain.cpp \
        src/core/config.cpp \
        src/core/hotkey.cpp \
+       src/core/keyMap.cpp \
        src/core/keybindWidget.cpp \
        src/core/optionWidget.cpp \
        src/core/overlayPanel.cpp \
@@ -86,6 +87,7 @@ SRCS = src/dllmain.cpp \
        src/patches/stopTroopsHotkey.cpp \
        src/patches/attackHotkey.cpp \
        src/patches/formationHotkeys.cpp \
+       src/patches/gameKeys.cpp \
        src/patches/zoomSpeed.cpp \
        src/patches/panSpeed.cpp \
        src/patches/zoomLimit.cpp \
@@ -93,7 +95,9 @@ SRCS = src/dllmain.cpp \
        src/patches/siegeCampHotkey.cpp \
        src/patches/autoMarket/autoMarket.cpp \
        src/patches/autoMarket/overlay.cpp \
+       src/patches/settingsMenu.cpp \
        src/patches/settingsOverlay.cpp \
+       src/patches/settingsRows.cpp \
        src/recovery/recoveryFile.cpp \
        src/recovery/recoveryLobby.cpp \
        src/recovery/recoveryReplay.cpp \
@@ -187,6 +191,15 @@ $(TEST_BIN): $(TEST_SRCS) $(HDRS) tests/host/windows.h
 	$(HOSTCXX) -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined \
 	    -fno-sanitize-recover=all -Itests/host -Isrc -o $@ $(TEST_SRCS)
 
+# Host-side tests of the rebindable game keys: who gets a key two shortcuts want,
+# and what a press and its release turn into.
+KEYMAP_TEST_BIN  = tests/keymap-tests
+KEYMAP_TEST_SRCS = tests/keyMapTests.cpp src/core/keyMap.cpp
+
+$(KEYMAP_TEST_BIN): $(KEYMAP_TEST_SRCS) src/core/keyMap.h src/core/hotkey.h
+	$(HOSTCXX) -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined \
+	    -fno-sanitize-recover=all -Isrc -o $@ $(KEYMAP_TEST_SRCS)
+
 # Paints sample panels with the shipped skin, text and widget code into image
 # files, so the overlays' look can be judged without starting the game. A
 # Windows exe (it needs GDI); from WSL run it as
@@ -195,7 +208,9 @@ $(TEST_BIN): $(TEST_SRCS) $(HDRS) tests/host/windows.h
 PREVIEW      = tools/skin-preview/skin-preview.exe
 PREVIEW_SRCS = tools/skin-preview/skinPreview.cpp src/core/overlayPanel.cpp \
                src/core/overlaySkin.cpp src/core/skinRaster.cpp src/core/optionWidget.cpp \
-               src/core/keybindWidget.cpp src/core/hotkey.cpp
+               src/core/keybindWidget.cpp src/core/hotkey.cpp src/core/keyMap.cpp \
+               src/patches/settingsMenu.cpp src/patches/settingsRows.cpp \
+               tools/skin-preview/featureStubs.cpp
 
 $(PREVIEW): $(PREVIEW_SRCS) $(HDRS)
 	$(CXX) -m32 -O2 -std=c++17 -Wall -Wextra -Isrc -mconsole -static-libgcc -static-libstdc++ \
@@ -232,12 +247,13 @@ skin-fpu-check: src/core/skinRaster.cpp src/core/skinRaster.h src/third_party/st
 # Run with address-space randomization off: GCC 9's AddressSanitizer runtime
 # intermittently spins in "AddressSanitizer:DEADLYSIGNAL" when the kernel's
 # mmap randomization lands a mapping where it wants its shadow memory.
-test: $(TEST_BIN) $(SKIN_TEST_BIN) skin-fpu-check
+test: $(TEST_BIN) $(KEYMAP_TEST_BIN) $(SKIN_TEST_BIN) skin-fpu-check
 	setarch $$(uname -m) -R ./$(TEST_BIN)
+	setarch $$(uname -m) -R ./$(KEYMAP_TEST_BIN)
 	setarch $$(uname -m) -R ./$(SKIN_TEST_BIN)
 
 clean:
-	rm -f $(TARGET) $(RES) $(TOOL) $(TOOL_RES) $(TOOL_TEST) $(TEST_BIN) $(SKIN_TEST_BIN) \
-	    $(SKIN_FPU_OBJ) $(PREVIEW)
+	rm -f $(TARGET) $(RES) $(TOOL) $(TOOL_RES) $(TOOL_TEST) $(TEST_BIN) $(KEYMAP_TEST_BIN) \
+	    $(SKIN_TEST_BIN) $(SKIN_FPU_OBJ) $(PREVIEW)
 
 .PHONY: all debug deploy tool tool-test test skin-fpu-check skin-preview clean

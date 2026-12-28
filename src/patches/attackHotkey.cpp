@@ -1,4 +1,5 @@
 #include "attackHotkey.h"
+#include "../core/chatCommand.h"
 #include "../core/hook.h"
 #include "../core/hotkey.h"
 #include "../core/keybindWidget.h"
@@ -64,7 +65,7 @@ extern "C" void attackHotkeyTick() {
 
     // Polling bypasses the window procedure, so a rebind prompt cannot swallow
     // this key the way it swallows the game's own input — check it explicitly.
-    if (down && !prevDown && !keybindCaptureActive() && gameWindowFocused()) {
+    if (down && !prevDown && !keybindCaptureActive() && !chatOpen() && gameWindowFocused()) {
         triggerAttackToggle();
     }
 

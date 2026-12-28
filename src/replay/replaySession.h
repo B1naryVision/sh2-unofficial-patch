@@ -78,5 +78,7 @@ const int REPLAY_KEEP_MAX = 99;
 const int REPLAY_KEEP_DEFAULT = 10;
 bool replaySessionRecordMultiplayer();
 void replaySessionSetRecordMultiplayer(bool on);
+bool replaySessionRecordSinglePlayer();
+void replaySessionSetRecordSinglePlayer(bool on);
 int replaySessionMaxReplays();
 void replaySessionSetMaxReplays(int keep);

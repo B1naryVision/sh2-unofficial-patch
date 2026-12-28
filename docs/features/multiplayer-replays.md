@@ -39,7 +39,7 @@ While a replay plays, the viewer is a spectator:
   costs the skip from 0:00 and takes longer the later the point is.
 - **Recover**: saves the match as a map that a multiplayer lobby can continue. See
   [multiplayer recovery saves](recovery-saves.md).
-- **`P`** pauses and resumes. **`Esc`** opens the game's menu (the replay pauses
+- **`P`** (`[hotkeys] ReplayPause`) pauses and resumes. **`Esc`** opens the game's menu (the replay pauses
   while it is open); leaving the match from there ends the replay.
 - **`F`** toggles **free view** (the camera panel's eye button): the HUD is
   hidden and holding the middle mouse button turns and tilts the camera.
@@ -61,7 +61,7 @@ that same screen instead.
 Recording is **off by default** while mid-match checkpoints are still being
 validated (see Known Issues).
 
-1. Switch on **Multiplayer replays** in the settings panel, or set
+1. Switch on **Record multiplayer** in the settings menu (Replays page), or set
    `[replay] RecordMultiplayer=1`.
 2. Play a multiplayer match.
 3. From the main menu, open **Load** and pick the save named after the match's
@@ -80,13 +80,13 @@ panel (`Ctrl+Shift+O`):
 | `[replay] AllyVision` | `1` | Ally vision while a replay plays. |
 | `[replay] RecorderId` | generated | Written by the patch the first time it records; identifies this install's replays for `MaxReplays`. Do not copy it to another install. |
 | `[hotkeys] ReplayPanel` | `RBracket` | Show / hide the replay panel. |
+| `[hotkeys] ReplayPause` | `P` | Pause and resume. |
 | `[hotkeys] ReplaySkip` | `Period` | Skip a minute ahead while a replay plays. |
 | `[hotkeys] ReplaySkipBack` | `Comma` | Jump a minute back while a replay plays. |
 | `[hotkeys] ReplayFreeView` | `F` | Free view while a replay plays. |
 
-The settings panel has rows for **Multiplayer replays**, **Replays to keep**,
-**Replay panel**, **Replay skip ahead**, **Replay jump back** and **Replay free
-view**.
+All of these except `RecorderId` are on the **Replays** page of the settings
+menu.
 
 ---
 

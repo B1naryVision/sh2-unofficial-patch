@@ -25,8 +25,9 @@ registered. Rebinding one from `None` at runtime applies after a restart, like t
 polled hotkeys.
 
 **Why the number pad.** `GameScreen::onKeyDown` handles the digits (control groups) and most
-letters, the camera polls W/A/S/D and Q/E, and the patch uses `H`, `F`, `U`, which leaves only
-`I` and `Y` among the letters. Four keys are needed.
+letters, the camera polls W/A/S/D and Q/E, the camera pane zooms on `R` and `F`, and the patch
+uses `H`, `I` and `U`, which leaves only `Y` among the letters. Four keys are needed. A formation
+put on a key the game uses takes it over: see [game-keys.md](game-keys.md).
 
 The F-keys are **not** free, although no handler compares a Win32 VK against them: they are
 the taunts. The game's key events do not carry Win32 VKs. dxrenderer.dll's window procedure
