@@ -16,6 +16,9 @@ static const COLORREF THEME_GOOD = RGB(156, 208, 112);
 static const COLORREF THEME_BAD = RGB(236, 104, 80);
 static const COLORREF THEME_SHADOW = RGB(12, 9, 5); // drop shadow under all text
 
+// On the ground, not in a panel: the edge of the King of the Hill area.
+static const COLORREF THEME_HILL_RING = RGB(64, 226, 72);
+
 // Statistic categories, kept distinct from one another but warmed to sit on
 // leather. Head = column heading, row = its values.
 static const COLORREF THEME_GOLD_HEAD = RGB(240, 200, 100);

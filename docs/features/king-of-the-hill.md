@@ -2,7 +2,8 @@
 
 **Status:** Unreleased. Built 2026-12-28 from static analysis. The rules, the stored state and
 the chat tag have host tests. Played once, the same day, by a host with no other human player
-([results](#playtest-of-2026-12-28)); not yet with two patched clients.
+([results](#playtest-of-2026-12-28)); not yet with two patched clients. The ring on the ground and
+the round scoring area came after that match; the same player confirmed the ring in the game.
 **Config**: the host clicks *King of the Hill* in the [lobby panel](lobby-panel.md) to step
 through the points to win (right-click steps back): Off, 100, 200, 300, 400, 500, 750, 1000,
 1500, 2000. The choice is remembered as `[matchrules] KingOfTheHill = <points>` (`None`, the
@@ -24,9 +25,9 @@ All addresses below are VAs at ImageBase `0x400000`; the code uses the RVAs.
 - The first team to the target wins. The stock victory, destroying every enemy lord, still
   works, and is checked first.
 - A panel at the top left shows the target, who holds the hill and every team's points.
-- "At the flag" is the game's own village-capture area: a square 5 tiles out from the flag
-  pole. The same units count as for a capture: fighting units and lords, but no laddermen and
-  no peasants.
+- A green ring on the ground marks the hill. "At the flag" means inside it: a circle of 6.2 tiles
+  around the flag pole. The same units count as for a village capture: fighting units and lords,
+  but no laddermen and no peasants.
 
 ### Limits of this version
 
@@ -35,7 +36,7 @@ All addresses below are VAs at ImageBase `0x400000`; the code uses the RVAs.
 - **A map without a village has no hill.** The panel says so for 20 seconds, and the match is
   a normal one. Of the shipped Kingmaker maps these are Arena of Kings, Middlewood,
   Shipwrecked and Volcano.
-- The hill has no marker on the map or the minimap.
+- The minimap does not show the hill.
 
 ---
 
@@ -96,6 +97,39 @@ but skips a village nobody owns.
 the stock check does the same, but not at a moment of one client's choosing, so the panel only
 shows what the last step found and never looks for itself.
 
+### The area
+
+A unit is on the hill when the middle of its tile is within `KOTH_RADIUS` (6349 units, 1024 to a
+tile) of the middle of the flag's tile. That is 121 tiles, as many as the 11x11 square the game
+uses for capturing a village, which the first build used too. The square was dropped because a
+ring cannot show it: at its corners, units outside the ring would have scored. The capture itself
+still uses the square, so the two areas differ by a few tiles at the edges.
+
+### The ring
+
+`kothRing.cpp`, display only. The engine already lays pictures on the ground, for the siege target's
+red circle: `GlowWorm::GroundMarkers` (object `0x1152200`), draw function `0x764560`,
+
+```text
+thiscall (IDirect3DTexture9 *, float x, float z, float halfSize, float degrees, float u, float v)
+```
+
+It drapes a 16x16 grid over the terrain, skips it when out of view, and takes the colour from the
+texture alone (`GroundShadows.fx`). `u = v = 0.5` puts the middle of the texture at (x, z), and the
+middle of a tile is `tile * 1024 + 512`. The village flag pole covers one tile.
+
+| VA (RVA) | Before | After |
+| --- | --- | --- |
+| `0x60050c` (`0x20050c`) | `e8 1f e3 12 00` (call `0x72e830`) | `e8 <rel32>` to `clearTexture` in `kothRing.cpp` |
+
+The site is in the world draw, straight after the siege circle. `0x72e830` only unbinds texture 0, so
+the ring is drawn first and the stock call follows, as it does for the siege circle. The siege
+circle's own call (`0x600502`) is skipped when nothing is targeted, so it could not be used.
+
+The texture is painted in memory when a match has a hill and released when it has none (1.3 MB with
+its smaller copies). The ring has its own install check: if it fails, the match rule works without
+it. Both read `KOTH_RADIUS`, so the ring cannot drift from the area that scores.
+
 ### Winning
 
 The local player's team decides which stock function runs on this client: win `0x435960` or
@@ -144,16 +178,19 @@ and every castle's points. **Two players' files of the same match must have the 
 1. Two players, 100 points: the panel appears a few seconds into the match, and `I` moves the
    camera to a village near the middle. It takes about 2 minutes of holding to win; one
    player sees the victory screen, the other the defeat screen.
-2. Both have troops at the flag: `contested`, and nobody's points move.
-3. Peasants or laddermen alone at the flag: no points. A lord: points.
-4. 2 against 2: either team-mate scores for both, and both standing there is not contested.
-5. Kill the enemy lord before the target: the normal victory.
-6. A map without a village (Volcano): the panel says so, goes away, and the match is normal.
-7. Somebody without this version in the lobby: the rule reads `unavailable`.
-8. Record a match and play it back at 1x and 5x, and skip back and forth: the points at any
+2. The green ring lies on the ground around the flag from the first seconds, at every zoom, also on
+   sloping ground, and is gone in the next match without the rule. One unit walked slowly across
+   it starts to score as it crosses the line, from any side. Alt-tab and back: still there.
+3. Both have troops at the flag: `contested`, and nobody's points move.
+4. Peasants or laddermen alone at the flag: no points. A lord: points.
+5. 2 against 2: either team-mate scores for both, and both standing there is not contested.
+6. Kill the enemy lord before the target: the normal victory.
+7. A map without a village (Volcano): the panel says so, goes away, and the match is normal.
+8. Somebody without this version in the lobby: the rule reads `unavailable`.
+9. Record a match and play it back at 1x and 5x, and skip back and forth: the points at any
    moment are the same as in the match, and it ends the same way.
-9. Save a recovery map mid-match and continue it: same hill, same points.
-10. The panel does not cover anything of the stock interface at the top left, and does not
+10. Save a recovery map mid-match and continue it: same hill, same points.
+11. The panel does not cover anything of the stock interface at the top left, and does not
     collide with peace time or the replay panel.
 
 ### Playtest of 2026-12-28
@@ -168,5 +205,5 @@ human player connected:
   updates a second. Matches between several players measure about 37
   ([peace-time.md](peace-time.md)), which makes 1.35.
 
-Not covered: two clients agreeing, the defeat screen, a contested hill, team-mates, and the hill
+That build still scored in the square and had no ring. Not covered: two clients agreeing, the defeat screen, a contested hill, team-mates, and the hill
 in replays and recovery maps.

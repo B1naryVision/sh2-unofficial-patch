@@ -2,6 +2,7 @@
 #include "../core/exeBase.h"
 #include "../core/gameWString.h"
 #include "kothPanel.h"
+#include "kothRing.h"
 #include <cstdio>
 #include <cstring>
 #include <windows.h>
@@ -486,6 +487,16 @@ void kothRead(KothView *out) {
     }
 }
 
+bool kothHillTile(int *x, int *y) {
+    if (!matchRuns() || s_state.hill != KOTH_HILL_PICKED) {
+        return false;
+    }
+
+    *x = (int)(s_state.tile & 0xffff);
+    *y = (int)(s_state.tile >> 16);
+    return true;
+}
+
 void kothShowHill() {
     if (!matchRuns() || s_state.hill != KOTH_HILL_PICKED) {
         return;
@@ -539,5 +550,6 @@ bool installKoth() {
     VirtualProtect(site, 5, oldProtect, &oldProtect);
     FlushInstructionCache(GetCurrentProcess(), site, 5);
     installKothPanel();
+    installKothRing();
     return true;
 }

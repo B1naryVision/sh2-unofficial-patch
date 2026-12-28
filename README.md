@@ -98,7 +98,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Recovery saves: continue a multiplayer match after a desync or crash, from its replay](docs/features/recovery-saves.md) | `base+0x2b370`, `base+0x508484`, `base+0x5e2c54`, `base+0x5e2c48` | Added in v0.11.0 |
 | [Replays recorded by the host no longer drift when a computer-run estate builds](docs/features/multiplayer-replays.md#computer-run-estates) | `base+0x599ccc` | Fixed in v0.11.0 |
 | [Replays no longer miss an order given just as the recording starts](docs/features/multiplayer-replays.md#commands-in-the-checkpoints-own-job) | — | Unreleased |
-| [King of the Hill match rule: hold one village's flag to score, first team to the host's target wins](docs/features/king-of-the-hill.md) | `base+0x2096c` | Unreleased |
+| [King of the Hill match rule: hold one village's flag to score, first team to the host's target wins, with a green ring on the ground around the hill](docs/features/king-of-the-hill.md) | `base+0x2096c`, `base+0x20050c` | Unreleased |
 | [Formation hotkeys: `Numpad1` Line, `Numpad2` Column, `Numpad3` Defensive Knot, `Numpad4` Open Order](docs/features/formation-hotkeys.md) | `base+0xf3360` | Added in v0.11.0 |
 
 ---

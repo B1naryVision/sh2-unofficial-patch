@@ -7,7 +7,7 @@
 ### [Feature] - King of the Hill
 
 - **What the issue was:** Stronghold Legends has a King of the Hill mode, but in Stronghold 2 the only way to win a multiplayer match was to destroy every enemy lord.
-- **What we changed:** The host can click King of the Hill in the lobby panel and choose how many points win. One village near the middle of the map becomes the hill, and a team scores while it alone has troops at the flag. A panel shows everyone's points, and `I` moves the camera to the hill. Destroying every enemy lord still wins too. Computer players do not try to take the hill, a few maps have no village to use as one, and everyone in the match needs this version of the patch.
+- **What we changed:** The host can click King of the Hill in the lobby panel and choose how many points win. One village near the middle of the map becomes the hill, and a team scores while it alone has troops at the flag. A green ring on the ground marks where troops count, a panel shows everyone's points, and `I` moves the camera to the hill. Destroying every enemy lord still wins too. Computer players do not try to take the hill, a few maps have no village to use as one, and everyone in the match needs this version of the patch.
 
 ### [Fix] - Replays No Longer Miss an Order From the First Moments
 

@@ -104,11 +104,11 @@ int kothPickHill(
 }
 
 bool kothAtHill(const KothState &state, int x, int y) {
-    const int dx = x - (int)(state.tile & 0xffff);
-    const int dy = y - (int)(state.tile >> 16);
+    const int64_t dx = (int64_t)(x - (int)(state.tile & 0xffff)) * KOTH_TILE;
+    const int64_t dy = (int64_t)(y - (int)(state.tile >> 16)) * KOTH_TILE;
 
-    return state.hill == KOTH_HILL_PICKED && dx >= -KOTH_RADIUS && dx <= KOTH_RADIUS &&
-           dy >= -KOTH_RADIUS && dy <= KOTH_RADIUS;
+    return state.hill == KOTH_HILL_PICKED &&
+           dx * dx + dy * dy <= (int64_t)KOTH_RADIUS * KOTH_RADIUS;
 }
 
 int kothHolder(const KothSeat *seats) {

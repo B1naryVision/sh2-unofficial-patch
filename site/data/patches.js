@@ -219,7 +219,7 @@ const PATCHES = [
     id:"king-of-the-hill", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
     title:"King of the Hill",
     was:"The only way to win a multiplayer match was to destroy every enemy lord. Stronghold Legends has a King of the Hill mode, but Stronghold 2 never got one.",
-    now:"The host can make one village near the middle of the map the hill. A team scores while it alone has troops at the village's flag, and the first team to the host's target wins. Destroying every enemy lord still wins too. A panel shows who holds the hill and everyone's points. Computer players do not try to take the hill, and a few maps have no village to use as one.",
+    now:"The host can make one village near the middle of the map the hill. A team scores while it alone has troops at the village's flag, and the first team to the host's target wins. Destroying every enemy lord still wins too. A green ring on the ground marks where troops count, and a panel shows who holds the hill and everyone's points. Computer players do not try to take the hill, and a few maps have no village to use as one.",
     how:"As host, click King of the Hill in the lobby panel to step through 100 to 2000 points; right-click steps back. 500 points take about 10 minutes of holding the hill. Press I in the match to move the camera to it. It only takes effect when every player has the patch."
   },
   {

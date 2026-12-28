@@ -1338,8 +1338,20 @@ static void testKothHill() {
     CHECK(tieBack[kothPickHill(tieBack, 2, endsBack, 2)].estate == 4);
 
     const KothState s = kothState(100);
-    CHECK(kothAtHill(s, 128, 100) && kothAtHill(s, 133, 95) && kothAtHill(s, 123, 105));
-    CHECK(!kothAtHill(s, 134, 100) && !kothAtHill(s, 128, 94) && !kothAtHill(s, -1, -1));
+    CHECK(kothAtHill(s, 128, 100) && kothAtHill(s, 134, 100) && kothAtHill(s, 128, 94));
+    CHECK(kothAtHill(s, 134, 101) && kothAtHill(s, 124, 104) && !kothAtHill(s, 134, 102));
+    CHECK(!kothAtHill(s, 135, 100) && !kothAtHill(s, 123, 105) && !kothAtHill(s, -1, -1));
+    CHECK(!kothAtHill(s, 65535, 65535) && !kothAtHill(s, -32768, -32768));
+
+    int tiles = 0;
+
+    for (int y = 0; y < 256; ++y) {
+        for (int x = 0; x < 256; ++x) {
+            tiles += kothAtHill(s, x, y);
+        }
+    }
+
+    CHECK(tiles == 121);
     CHECK(!kothAtHill(KothState{}, 0, 0));
 }
 

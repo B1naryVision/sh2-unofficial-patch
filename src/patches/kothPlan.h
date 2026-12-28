@@ -9,8 +9,11 @@
 // Estates as the game numbers them. Index 0 is never a player's castle.
 static const int KOTH_ESTATES = 32;
 
-// As the game's own village capture: a square this many tiles out from the flag.
-static const int KOTH_RADIUS = 5;
+// The hill is a circle around the flag, in the game's units. A unit is on it when the
+// middle of its tile is; patches/kothRing.cpp draws the same circle. 6.2 tiles takes in 121
+// tiles, as many as the square of the game's own village capture.
+static const int KOTH_TILE = 1024;
+static const int KOTH_RADIUS = 6349;
 
 static const uint32_t KOTH_TARGET_MAX = 10000;
 

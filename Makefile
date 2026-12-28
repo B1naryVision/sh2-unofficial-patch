@@ -66,6 +66,7 @@ SRCS = src/dllmain.cpp \
        src/patches/koth.cpp \
        src/patches/kothPanel.cpp \
        src/patches/kothPlan.cpp \
+       src/patches/kothRing.cpp \
        src/patches/rulesTag.cpp \
        src/patches/crimeExclusion.cpp \
        src/patches/rangedWalkGuard.cpp \

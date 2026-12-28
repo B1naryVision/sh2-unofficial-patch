@@ -42,5 +42,8 @@ struct KothView {
 
 void kothRead(KothView *out);
 
+// The hill's tile, for the ring around it; false while there is no hill to show.
+bool kothHillTile(int *x, int *y);
+
 // Moves the player's own view to the hill. Uses floats: not from a bare frame tick.
 void kothShowHill();
