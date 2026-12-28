@@ -15,6 +15,7 @@
 #include "attackVoices.h"
 #include "autoMarket/overlay.h"
 #include "formationHotkeys.h"
+#include "kothPanel.h"
 #include "lobbyInProgressFilter.h"
 #include "lobbyPanel.h"
 #include "panSpeed.h"
@@ -190,6 +191,13 @@ static HotkeyRow s_keyRows[] = {
      towerRidersDismountBinding,
      towerRidersSetDismountBinding,
      towerRidersDismountInstalled,
+     true,
+     {}},
+    {"Show the hill",
+     "ShowHill",
+     kothHillBinding,
+     kothSetHillBinding,
+     kothPanelInstalled,
      true,
      {}},
     {"Auto-market panel",

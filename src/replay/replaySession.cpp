@@ -843,6 +843,14 @@ static bool writeBundle(const BundleInput &in) {
         ++sections;
     }
 
+    if (in.rules.koth.target) {
+        const uint32_t kh[2] = {REPLAY_KOTH_MAGIC, 1};
+        writerSection(w, "KOTH", sizeof(kh) + sizeof(in.rules.koth));
+        writerPut(w, kh, sizeof(kh));
+        writerPut(w, &in.rules.koth, sizeof(in.rules.koth));
+        ++sections;
+    }
+
     if (in.settingsBytes) {
         writerSection(w, "PLYR", in.settingsBytes);
         writerPut(w, in.settings, in.settingsBytes);
@@ -1300,8 +1308,18 @@ static bool armReplay(const wchar_t *savePath) {
             rankCap = h.reserved[4];
         }
 
+        // Without its section the rule has no target, and stays off.
+        KothState koth = {};
+
+        if (replayFindSection(
+                body, h.bodyBytes, h.sectionCount, replayTag("KOTH"), &sec, &secBytes
+            )) {
+            replayValidateKoth(sec, secBytes, &koth);
+        }
+
         const MatchRulesState rules = {
-            h.reserved[2], h.reserved[3], (h.flags & REPLAY_BUNDLE_RULES_COMMITTED) != 0, rankCap
+            h.reserved[2], h.reserved[3], (h.flags & REPLAY_BUNDLE_RULES_COMMITTED) != 0, rankCap,
+            koth
         };
         const MatchRulesState *recorded = nullptr;
 

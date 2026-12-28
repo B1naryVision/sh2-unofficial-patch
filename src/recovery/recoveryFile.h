@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../patches/kothPlan.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -29,6 +30,7 @@ static const uint32_t RECOVERY_MATCHES = 0xffffffff;
 struct RecoveryInfo {
     uint32_t rules = 0; // match rules in force (RULE_* bits, matchRules.h)
     uint32_t rankCap = 0xffffffff; // RANK_CAP_NONE
+    KothState koth = {}; // King of the Hill's hill and score, target 0 when off
     uint32_t maker = 0; // the install that made it (replaySessionRecorderId), 0 unknown
     uint32_t local = 0; // the slot of the player on the machine that saved it
     uint32_t differsAt = RECOVERY_MATCHES; // seconds into the replay it stopped matching the match

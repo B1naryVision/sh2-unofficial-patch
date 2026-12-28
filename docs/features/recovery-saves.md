@@ -56,6 +56,7 @@ named fields, and the patch adds its own there; the game ignores names it does n
 | --- | --- |
 | `recovery` | Format version, 1 |
 | `recoveryRules`, `recoveryRankCap` | Match rules in force |
+| `recoveryKothTarget`, `recoveryKothHill`, `recoveryKothEstate`, `recoveryKothTile`, `recoveryKothPoints<castle>` | The hill and score of a [King of the Hill](king-of-the-hill.md#replays-and-recovery) match; absent without the rule, points only when above 0 |
 | `recoveryMaker` | Recorder id of the install that made it |
 | `recoveryLocal` | Player slot of whoever recorded the match |
 | `recoveryDiffersAt` | Second at which the replay stopped matching the match; absent if it never did |

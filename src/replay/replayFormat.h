@@ -5,6 +5,8 @@
 #include "prngGuard.h"
 #include "replayRecorder.h"
 
+#include "../patches/kothPlan.h"
+
 // The sidecar (`.s2replay`) layout and the validation of every section in it.
 //
 // A sidecar is meant to be shared, so everything here treats its bytes as
@@ -180,6 +182,11 @@ bool replayPathRounded(uint32_t bits, uint32_t *saved);
 // Returns the entry count (0 is valid), or REPLAY_FORMAT_REFUSED for a bad
 // header or any value replayPathRounded is false for.
 uint32_t replayValidatePathState(const void *data, uint32_t bytes);
+
+// KOTH: {'KOTH', 1} and the King of the Hill state at the checkpoint, written only
+// while the rule is on. False for a state that rule could not have reached.
+static const uint32_t REPLAY_KOTH_MAGIC = 0x48544F4Bu;
+bool replayValidateKoth(const void *data, uint32_t bytes, KothState *out);
 
 // PRNG: a ReplayPrngFileHeader (v2..v5), its entries, v3+ one render-gate byte
 // per entry, v5 one ReplayPrngUpdates per entry (1..8 updates), v4+ a

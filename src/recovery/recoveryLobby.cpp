@@ -671,7 +671,7 @@ static void updateLobby() {
         return;
     }
 
-    matchRulesLock(s_info.rules, s_info.rankCap);
+    matchRulesLock(s_info.rules, s_info.rankCap, s_info.koth.target);
     Content now;
     readContent(now);
 

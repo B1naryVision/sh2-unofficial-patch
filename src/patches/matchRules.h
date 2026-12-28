@@ -1,4 +1,5 @@
 #pragma once
+#include "kothPlan.h"
 #include <cstdint>
 
 // Host-chosen match rules: non-vanilla gameplay switched on for one match when
@@ -42,12 +43,13 @@ static const uint32_t RANK_CAP_NONE = 0xffffffff;
 // A recovery map is picked in the lobby: its match goes on under the rules it was
 // played with, so they stand in for the host's choice and nobody can switch them.
 // Unlock when another map is picked. The host's own choice is kept throughout.
-void matchRulesLock(uint32_t rules, uint32_t rankCap);
+void matchRulesLock(uint32_t rules, uint32_t rankCap, uint32_t kothTarget);
 void matchRulesUnlock();
 
 // A recovered match runs its first update, at the same lockstep job on every
 // client: its rules are on from there, and no rules line is posted or listened to.
-void matchRulesRecover(uint32_t rules, uint32_t rankCap);
+// `koth` is the score the match goes on from.
+void matchRulesRecover(uint32_t rules, uint32_t rankCap, const KothState &koth);
 
 // What a replay needs to run a match under the rules it was played with.
 struct MatchRulesState {
@@ -55,6 +57,7 @@ struct MatchRulesState {
     uint32_t hostPeer; // the host's peer id, which a rules line must come from
     bool committed; // a rules line had already executed
     uint32_t rankCap; // with RULE_RANK_CAP in `active`: the highest rank allowed
+    KothState koth; // with RULE_KING_OF_THE_HILL in `active`: the hill and the score
 };
 
 // Game thread, on the frame the replay checkpoint is saved.

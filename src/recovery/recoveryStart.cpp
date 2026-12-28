@@ -455,6 +455,7 @@ static bool s_recoveredStart = false;
 static std::wstring s_startedFrom;
 static uint32_t s_rules = 0;
 static uint32_t s_rankCap = 0;
+static KothState s_koth = {};
 
 enum StartResult { START_STOCK = 0, START_FAILED = 1, START_DONE = 2 };
 
@@ -488,6 +489,7 @@ extern "C" int recoveryOnStartSession(uintptr_t setup) {
     s_startedFrom.assign(text, path->size);
     s_rules = info.rules;
     s_rankCap = info.rankCap;
+    s_koth = info.koth;
     s_recoveredStart = true;
     return START_DONE;
 }
@@ -505,7 +507,7 @@ static void __attribute__((thiscall)) runHook(uintptr_t world) {
 
     if (s_recoveredStart) {
         s_recoveredStart = false;
-        matchRulesRecover(s_rules, s_rankCap);
+        matchRulesRecover(s_rules, s_rankCap, s_koth);
         replaySessionOnRecoveredStart(saveForRecording);
     }
 }

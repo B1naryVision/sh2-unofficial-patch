@@ -43,6 +43,8 @@ static const uint32_t CAP_RECOVERY = 1u << 13;
 // Acts on tower riders only, so it changes nothing unless RULE_TOWER_RIDERS is on.
 static const uint32_t RULE_TOWER_RIDER_FIX = 1u << 14;
 static const uint32_t RULE_THROWN_FLIGHT_FIX = 1u << 15;
+// Carries a value, the points to win, beside the bits like the rank cap.
+static const uint32_t RULE_KING_OF_THE_HILL = 1u << 16;
 
 // Bumped whenever the member-data format changes; a player on another protocol
 // is treated as supporting nothing.

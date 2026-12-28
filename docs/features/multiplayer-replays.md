@@ -171,6 +171,7 @@ Little-endian, packed. A 144-byte header (`ReplayBundleHeader` in
 | `EXOR` | Per-job execution-order plans, for jobs where a player's command ran before an autonomous one. |
 | `FLYS` | Damage values of projectiles in flight at the checkpoint. |
 | `PATH` | Exact path progress of every actor whose value the save file rounds: `{handle id, float bits}`. Present but empty when there were none. |
+| `KOTH` | The [King of the Hill](king-of-the-hill.md) target, hill and points at the checkpoint. Only while that rule is on. |
 | `PLYR` | Every player's auto-market values and control groups as they changed, for [recovery maps](recovery-saves.md#auto-market-values-and-control-groups). Never read by the simulation. |
 
 The header records the format version, a 64-bit hash of the checkpoint save,
@@ -223,6 +224,7 @@ per-rule replay code:
 | `0x800` | `RULE_DISEASE_WANDER_FIX` | fix | [disease-wander-crash.md](../bugs/disease-wander-crash.md) |
 | `0x4000` | `RULE_TOWER_RIDER_FIX` | fix | [tower-riders.md](tower-riders.md#the-rider-fix) |
 | `0x8000` | `RULE_THROWN_FLIGHT_FIX` | fix | [stuck-in-air.md](../bugs/stuck-in-air.md) |
+| `0x10000` | `RULE_KING_OF_THE_HILL` | option | [king-of-the-hill.md](king-of-the-hill.md); target, hill and points in the `KOTH` section |
 
 This holds because each rule is a pure function of its bit and of state the
 save carries: none reads lobby data, the ini, the wall clock or the network

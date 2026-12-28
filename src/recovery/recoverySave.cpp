@@ -94,6 +94,7 @@ RecoverySaveResult recoverySaveMap(const wchar_t *mapPath, uint32_t differsAt) {
     matchRulesReplaySave(&rules);
     info.rules = rules.state.active;
     info.rankCap = rules.state.rankCap;
+    info.koth = rules.state.koth;
     info.maker = replaySessionRecorderId();
     info.differsAt = differsAt;
     recoveryCapturePlayers(&info);

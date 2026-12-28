@@ -44,7 +44,7 @@ Below the players it lists every [match rule](match-rules.md): `on` / `off` for 
 match, or `unavailable` when someone in the lobby cannot run it. The automatic fixes come
 first and the host's options last, so the switchable rows sit together at the bottom. **The host clicks a rule to
 switch it**; available rules are drawn as buttons on the host's screen only. A rule with a
-value, [Max rank](rank-cap.md), shows the value in place of `on` and steps to the next one on
+value, [Max rank](rank-cap.md) or [King of the Hill](king-of-the-hill.md), shows the value in place of `on` and steps to the next one on
 each click, or back on a right-click; its column is sized for the longest value, so stepping
 never resizes the panel. Everyone else's
 panel is read-only, and `matchRuleToggle` refuses a click from anyone but the lobby owner, or

@@ -12,6 +12,11 @@
 static const char KEY_VERSION[] = "recovery";
 static const char KEY_RULES[] = "recoveryRules";
 static const char KEY_RANK_CAP[] = "recoveryRankCap";
+static const char KEY_KOTH_TARGET[] = "recoveryKothTarget"; // these only with the rule on
+static const char KEY_KOTH_HILL[] = "recoveryKothHill";
+static const char KEY_KOTH_ESTATE[] = "recoveryKothEstate";
+static const char KEY_KOTH_TILE[] = "recoveryKothTile";
+static const char KEY_KOTH_POINTS[] = "recoveryKothPoints"; // + the castle estate, likewise
 static const char KEY_MAKER[] = "recoveryMaker";
 static const char KEY_LOCAL[] = "recoveryLocal";
 static const char KEY_DIFFERS[] = "recoveryDiffersAt"; // only when it does
@@ -181,6 +186,41 @@ static bool parsePlayer(const std::u16string &text, RecoveryPlayer *out) {
     return true;
 }
 
+static void readKoth(const std::pair<std::string, uint32_t> &field, KothState *koth) {
+    if (field.first == KEY_KOTH_TARGET) {
+        koth->target = field.second;
+    } else if (field.first == KEY_KOTH_HILL) {
+        koth->hill = field.second;
+    } else if (field.first == KEY_KOTH_ESTATE) {
+        koth->estate = field.second;
+    } else if (field.first == KEY_KOTH_TILE) {
+        koth->tile = field.second;
+    }
+
+    for (int estate = 0; estate < KOTH_ESTATES; ++estate) {
+        if (field.first == slotKey(KEY_KOTH_POINTS, estate)) {
+            koth->points[estate] = field.second;
+        }
+    }
+}
+
+static void writeKoth(const KothState &koth, Header *header) {
+    if (!koth.target) {
+        return;
+    }
+
+    header->numbers.emplace_back(KEY_KOTH_TARGET, koth.target);
+    header->numbers.emplace_back(KEY_KOTH_HILL, koth.hill);
+    header->numbers.emplace_back(KEY_KOTH_ESTATE, koth.estate);
+    header->numbers.emplace_back(KEY_KOTH_TILE, koth.tile);
+
+    for (int estate = 0; estate < KOTH_ESTATES; ++estate) {
+        if (koth.points[estate]) {
+            header->numbers.emplace_back(slotKey(KEY_KOTH_POINTS, estate), koth.points[estate]);
+        }
+    }
+}
+
 bool recoveryReadHeader(const uint8_t *data, size_t length, RecoveryInfo *out) {
     Header header;
 
@@ -204,7 +244,13 @@ bool recoveryReadHeader(const uint8_t *data, size_t length, RecoveryInfo *out) {
             info.local = field.second;
         } else if (field.first == KEY_DIFFERS) {
             info.differsAt = field.second;
+        } else {
+            readKoth(field, &info.koth);
         }
+    }
+
+    if (!kothStateValid(info.koth)) {
+        info.koth = {}; // the rule has no target then, and stays off
     }
 
     if (!found) {
@@ -275,6 +321,8 @@ bool recoveryAddHeader(
     header.numbers.emplace_back(KEY_RANK_CAP, info.rankCap);
     header.numbers.emplace_back(KEY_MAKER, info.maker);
     header.numbers.emplace_back(KEY_LOCAL, info.local);
+
+    writeKoth(info.koth, &header);
 
     if (info.differsAt != RECOVERY_MATCHES) {
         header.numbers.emplace_back(KEY_DIFFERS, info.differsAt);

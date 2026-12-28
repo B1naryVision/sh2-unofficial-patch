@@ -13,11 +13,13 @@
 #include "disbandRefundGuard.h"
 #include "diseaseWanderGuard.h"
 #include "handshake.h"
+#include "koth.h"
 #include "moatTileGuard.h"
 #include "noMarket.h"
 #include "peaceTime.h"
 #include "rangedWalkGuard.h"
 #include "rankCap.h"
+#include "rulesTag.h"
 #include "thrownFlightGuard.h"
 #include "towerRiders.h"
 #include "turnBuffer.h"
@@ -42,18 +44,16 @@ static const uintptr_t NET_HOST_PEER_OFF = 0x50; // the host's peer id, as this 
 
 static const char *LOBBY_RULES_KEY = "sh2up_rules";
 static const char *LOBBY_RANK_CAP_KEY = "sh2up_rankcap"; // decimal, beside RULE_RANK_CAP
+static const char *LOBBY_KOTH_KEY = "sh2up_koth"; // decimal, beside RULE_KING_OF_THE_HILL
 static const char *INI_SECTION = "matchrules";
 static const char *RANK_CAP_INI_KEY = "MaxRank";
+static const char *KOTH_INI_KEY = "KingOfTheHill";
 
 static const uint32_t REFRESH_MS = 1000;
 static const uint32_t POST_DELAY_MS = 2000; // after the match screen appears
 
-// The tag that makes a chat line a rules line: `[sh2up:<protocol>:<hex rules>]`
-// at the very end, or `[sh2up:<protocol>:<hex rules>:<rank cap>]` when the rules
-// include RULE_RANK_CAP. Only builds that advertise that bit see the longer form,
-// because the host offers it only when everyone does. The readable text before
-// the tag is for players without the patch.
-static const wchar_t *TAG_PREFIX = L"[sh2up:";
+// A rules line ends in a tag (rulesTag.h); the readable text before it is for
+// players without the patch.
 static const int LINE_CAP = 200;
 
 static const char *PEACE_TIME_LABEL = "Peace time";
@@ -100,6 +100,8 @@ static const Rule RULES[] = {
      false},
     {RULE_TOWER_RIDERS, "Troops ride siege towers", false, "TowerRiders", installTowerRiders,
      towerRidersSetEnabled, true},
+    {RULE_KING_OF_THE_HILL, "King of the Hill", false, KOTH_INI_KEY, installKoth, kothSetEnabled,
+     false},
 };
 
 static const int RULE_COUNT = (int)(sizeof(RULES) / sizeof(RULES[0]));
@@ -123,17 +125,23 @@ static bool s_replay = false; // a replay is loaded: its recorded rules, not the
 static bool s_replayAnyHost = false; // older sidecar: the host's peer id was not recorded
 static uint32_t s_replayHostPeer = 0;
 
-// RULE_RANK_CAP carries a value: the highest rank anyone may be promoted to. Each
-// is RANK_CAP_NONE exactly when the bit beside it is clear (0 is Freeman, a cap).
-static uint32_t s_chosenRankCap = RANK_CAP_NONE;
-static uint32_t s_proposedRankCap = RANK_CAP_NONE;
-static uint32_t s_activeRankCap = RANK_CAP_NONE;
-static uint32_t s_publishedRankCap = RANK_CAP_NONE;
+// The rules that carry a value. Each value is its "none" exactly when the bit
+// beside it is clear.
+struct RuleValues {
+    uint32_t rankCap; // the highest rank anyone may be promoted to; 0 is Freeman, a cap
+    uint32_t kothTarget; // points to win, 0 is none
+};
+
+static const RuleValues NO_VALUES = {RANK_CAP_NONE, 0};
+static RuleValues s_chosenValues = NO_VALUES;
+static RuleValues s_proposedValues = NO_VALUES;
+static RuleValues s_activeValues = NO_VALUES;
+static RuleValues s_publishedValues = NO_VALUES;
 
 // A recovery map's rules, while one is picked in the lobby.
 static bool s_locked = false;
 static uint32_t s_lockedRules = 0;
-static uint32_t s_lockedRankCap = RANK_CAP_NONE;
+static RuleValues s_lockedValues = NO_VALUES;
 // A recovered match has just started and its rules are on, ahead of the first look
 // at its match screen, which must not take it for single player.
 static bool s_recovering = false;
@@ -149,7 +157,26 @@ static uint32_t hostProposal() {
     return wanted & handshakeCommonRules();
 }
 
-static uint32_t hostRankCap() { return s_locked ? s_lockedRankCap : s_chosenRankCap; }
+// Clears a value rule without a valid value, and a value without its rule.
+static void matchValues(uint32_t *rules, RuleValues *values) {
+    if (!(*rules & RULE_RANK_CAP) || !rankCapValid(values->rankCap)) {
+        *rules &= ~RULE_RANK_CAP;
+        values->rankCap = RANK_CAP_NONE;
+    }
+
+    if (!(*rules & RULE_KING_OF_THE_HILL) || !kothTargetValid(values->kothTarget)) {
+        *rules &= ~RULE_KING_OF_THE_HILL;
+        values->kothTarget = 0;
+    }
+}
+
+// The values beside `rules`, the host's proposal.
+static RuleValues hostValues(uint32_t rules) {
+    RuleValues values = s_locked ? s_lockedValues : s_chosenValues;
+
+    matchValues(&rules, &values);
+    return values;
+}
 
 // Another player in the network session's peer table, the session signal that
 // does not depend on Steam.
@@ -174,27 +201,24 @@ static bool fromHost(uint32_t senderPeer) {
     return s_replayAnyHost || senderPeer == s_replayHostPeer;
 }
 
-// A rank cap bit without a valid cap is no rule at all. Decom/Recom spawns its
-// peasant behind the disband fix's guard, so without the fix one disband per
-// click would each leave a peasant on the field.
-static void setActive(uint32_t rules, uint32_t rankCap) {
-    if (!(rules & RULE_RANK_CAP) || !rankCapValid(rankCap)) {
-        rules &= ~RULE_RANK_CAP;
-        rankCap = RANK_CAP_NONE;
-    }
+// Decom/Recom spawns its peasant behind the disband fix's guard, so without the fix
+// one disband per click would each leave a peasant on the field.
+static void setActive(uint32_t rules, RuleValues values) {
+    matchValues(&rules, &values);
 
     if (!(rules & RULE_DISBAND_FIX)) {
         rules &= ~RULE_DECOM_RECOM;
     }
 
-    rankCapSetLimit((int)rankCap);
+    rankCapSetLimit((int)values.rankCap);
+    kothSetTarget(values.kothTarget);
 
     for (int i = 0; i < RULE_COUNT; ++i) {
         RULES[i].setEnabled((rules & RULES[i].bit) != 0);
     }
 
     s_active = rules;
-    s_activeRankCap = rankCap;
+    s_activeValues = values;
 }
 
 static int hexValue(wchar_t c) {
@@ -213,106 +237,40 @@ static int hexValue(wchar_t c) {
     return -1;
 }
 
-// Another player's text: accept exactly `[sh2up:<digits>:<1-8 hex>]` or
-// `[sh2up:<digits>:<1-8 hex>:<1-2 digits>]` closing the line, and nothing else.
-// `rankCap` is RANK_CAP_NONE without the last field.
-static bool
-parseTag(const wchar_t *text, int length, uint32_t *protocol, uint32_t *rules, uint32_t *rankCap) {
-    int prefixLen = (int)wcslen(TAG_PREFIX);
-    int start = -1;
-    int i = 0;
-    int n = 0;
-    uint32_t p = 0;
-    uint32_t r = 0;
-    uint32_t cap = RANK_CAP_NONE;
-
-    for (i = length - prefixLen; i >= 0; --i) {
-        if (wcsncmp(text + i, TAG_PREFIX, prefixLen) == 0) {
-            start = i;
-            break;
-        }
-    }
-
-    if (start < 0) {
-        return false;
-    }
-
-    i = start + prefixLen;
-
-    for (n = 0; i < length && text[i] >= L'0' && text[i] <= L'9' && n < 4; ++n, ++i) {
-        p = p * 10 + (uint32_t)(text[i] - L'0');
-    }
-
-    if (n == 0 || i >= length || text[i++] != L':') {
-        return false;
-    }
-
-    for (n = 0; i < length && hexValue(text[i]) >= 0 && n < 8; ++n, ++i) {
-        r = (r << 4) | (uint32_t)hexValue(text[i]);
-    }
-
-    if (n == 0) {
-        return false;
-    }
-
-    if (i < length && text[i] == L':') {
-        ++i;
-        cap = 0;
-
-        for (n = 0; i < length && text[i] >= L'0' && text[i] <= L'9' && n < 2; ++n, ++i) {
-            cap = cap * 10 + (uint32_t)(text[i] - L'0');
-        }
-
-        if (n == 0) {
-            return false;
-        }
-    }
-
-    if (i != length - 1 || text[i] != L']') {
-        return false;
-    }
-
-    *protocol = p;
-    *rules = r;
-    *rankCap = cap;
-
-    return true;
-}
-
 // Simulation thread, at the tick the chat line executes. Every input to the
 // decision is the same on every client: the line and its sender travel inside
 // the lockstep command, and "already committed" follows from the command order.
 static void onChatExecuted(uint32_t senderPeer, const wchar_t *text, int length) {
-    uint32_t protocol = 0;
-    uint32_t rules = 0;
-    uint32_t rankCap = RANK_CAP_NONE;
+    RulesTag tag;
 
-    if (s_committed || !parseTag(text, length, &protocol, &rules, &rankCap)) {
+    if (s_committed || !rulesTagParse(text, length, &tag)) {
         return;
     }
 
-    if (!fromHost(senderPeer) || protocol != HANDSHAKE_PROTOCOL) {
+    if (!fromHost(senderPeer) || tag.protocol != HANDSHAKE_PROTOCOL) {
         return;
     }
 
     // A rule this build cannot run: switching on the rest would still leave us
     // out of step with whoever runs that one, so stay vanilla. The host only
     // offers what everyone advertised, so this means a modified or broken host.
-    if ((rules & ~s_supported) != 0) {
+    if ((tag.rules & ~s_supported) != 0) {
         return;
     }
 
-    // The cap comes with its bit or not at all; anything else is a broken host.
-    if ((rules & RULE_RANK_CAP) != 0) {
-        if (!rankCapValid(rankCap)) {
-            return;
-        }
-    } else if (rankCap != RANK_CAP_NONE) {
+    // A value comes with its bit or not at all; anything else is a broken host.
+    uint32_t rules = tag.rules;
+    RuleValues values = {tag.rankCap, tag.kothTarget};
+
+    matchValues(&rules, &values);
+
+    if (rules != tag.rules || values.rankCap != tag.rankCap ||
+        values.kothTarget != tag.kothTarget) {
         return;
     }
 
     s_committed = true;
-    setActive(rules, rankCap);
+    setActive(rules, values);
 }
 
 static void appendText(wchar_t *buf, int cap, int *len, const wchar_t *text) {
@@ -331,24 +289,31 @@ static void appendAscii(wchar_t *buf, int cap, int *len, const char *text) {
     buf[*len] = 0;
 }
 
+// What the panel and the rules line show for a rule with a value; nullptr for the rest.
+static const char *valueText(uint32_t bit, const RuleValues &values) {
+    if (bit == RULE_RANK_CAP) {
+        return rankCapName((int)values.rankCap);
+    }
+
+    if (bit == RULE_KING_OF_THE_HILL) {
+        return kothTargetLabel(values.kothTarget);
+    }
+
+    return nullptr;
+}
+
 // The readable part is cut short if need be: the tag at the end is what commits
 // the rules, so it always gets its room.
-static void postRules(uint32_t rules, uint32_t rankCap) {
+static void postRules(uint32_t rules, const RuleValues &values) {
     wchar_t line[LINE_CAP];
-    wchar_t tag[40];
+    wchar_t tag[RULES_TAG_MAX];
     int len = 0;
     int textCap = 0;
     bool first = true;
 
-    if (rules & RULE_RANK_CAP) {
-        _snwprintf_s(
-            tag, 40, _TRUNCATE, L" %ls%u:%x:%u]", TAG_PREFIX, HANDSHAKE_PROTOCOL, rules, rankCap
-        );
-    } else {
-        _snwprintf_s(tag, 40, _TRUNCATE, L" %ls%u:%x]", TAG_PREFIX, HANDSHAKE_PROTOCOL, rules);
-    }
-
-    textCap = LINE_CAP - (int)wcslen(tag);
+    // One less for the space in front of the tag.
+    textCap = LINE_CAP - 1 -
+              rulesTagFormat({HANDSHAKE_PROTOCOL, rules, values.rankCap, values.kothTarget}, tag);
     appendText(line, textCap, &len, L"Match rules:");
 
     for (int i = 0; i < RULE_COUNT; ++i) {
@@ -363,67 +328,91 @@ static void postRules(uint32_t rules, uint32_t rankCap) {
         appendText(line, textCap, &len, L" ");
         appendAscii(line, textCap, &len, RULES[i].label);
 
-        if (RULES[i].bit == RULE_RANK_CAP && rankCapName((int)rankCap)) {
+        if (valueText(RULES[i].bit, values)) {
             appendText(line, textCap, &len, L" ");
-            appendAscii(line, textCap, &len, rankCapName((int)rankCap));
+            appendAscii(line, textCap, &len, valueText(RULES[i].bit, values));
         }
 
         first = false;
     }
 
+    appendText(line, LINE_CAP, &len, L" ");
     appendText(line, LINE_CAP, &len, tag);
     chatPost(line, len);
 }
+
+static const uint32_t NOT_A_NUMBER = 0xffffffff; // no value rule accepts it
 
 static uint32_t parseDecimal(const char *value) {
     uint32_t v = 0;
     int i = 0;
 
-    for (i = 0; value[i] && i < 3; ++i) {
+    for (i = 0; value[i] && i < 5; ++i) {
         if (value[i] < '0' || value[i] > '9') {
-            return RANK_CAP_NONE;
+            return NOT_A_NUMBER;
         }
 
         v = v * 10 + (uint32_t)(value[i] - '0');
     }
 
     if (i == 0 || value[i]) {
-        return RANK_CAP_NONE;
+        return NOT_A_NUMBER;
     }
 
     return v;
+}
+
+static uint32_t lobbyNumber(const char *key) {
+    char value[LOBBY_MAX_VALUE];
+
+    if (!lobbyData(key, value, sizeof(value))) {
+        return NOT_A_NUMBER;
+    }
+
+    return parseDecimal(value);
+}
+
+// Display only, like the rules key beside it. "None" is never published; a client
+// reads the key only beside the rule's bit.
+static void publishValue(const char *key, uint32_t value, uint32_t none, uint32_t *published) {
+    char text[LOBBY_MAX_VALUE];
+
+    if (value == none || value == *published) {
+        return;
+    }
+
+    snprintf(text, sizeof(text), "%u", value);
+    lobbySetData(key, text);
+    *published = value;
 }
 
 // The lobby view, refreshed once a second. Steam calls, so inside cleanFpu.
 static void refreshLobby() {
     char value[LOBBY_MAX_VALUE];
     uint32_t proposed = 0;
-    uint32_t rankCap = RANK_CAP_NONE;
+    RuleValues values = NO_VALUES;
 
     s_inSteamLobby = lobbyActive();
 
     if (!s_inSteamLobby) {
         s_proposed = 0;
-        s_proposedRankCap = RANK_CAP_NONE;
+        s_proposedValues = NO_VALUES;
         s_published = 0xffffffff;
-        s_publishedRankCap = RANK_CAP_NONE;
+        s_publishedValues = NO_VALUES;
         return;
     }
 
     if (lobbyIsLocalOwner()) {
         proposed = hostProposal();
 
-        if (proposed & RULE_RANK_CAP) {
-            rankCap = hostRankCap();
-        }
+        values = hostValues(proposed);
 
-        // Both keys are display only: the rules line is what commits the cap. No
-        // cap is never published; a client reads the key only beside the bit.
-        if (rankCap != RANK_CAP_NONE && rankCap != s_publishedRankCap) {
-            snprintf(value, sizeof(value), "%u", rankCap);
-            lobbySetData(LOBBY_RANK_CAP_KEY, value);
-            s_publishedRankCap = rankCap;
-        }
+        publishValue(
+            LOBBY_RANK_CAP_KEY, values.rankCap, NO_VALUES.rankCap, &s_publishedValues.rankCap
+        );
+        publishValue(
+            LOBBY_KOTH_KEY, values.kothTarget, NO_VALUES.kothTarget, &s_publishedValues.kothTarget
+        );
 
         if (proposed != s_published) {
             snprintf(value, sizeof(value), "%x", proposed);
@@ -445,20 +434,13 @@ static void refreshLobby() {
         // Display only: narrow to what this lobby can actually run.
         proposed &= handshakeCommonRules();
 
-        if (proposed & RULE_RANK_CAP) {
-            if (lobbyData(LOBBY_RANK_CAP_KEY, value, sizeof(value))) {
-                rankCap = parseDecimal(value);
-            }
-
-            if (!rankCapValid(rankCap)) {
-                proposed &= ~RULE_RANK_CAP;
-                rankCap = RANK_CAP_NONE;
-            }
-        }
+        values.rankCap = lobbyNumber(LOBBY_RANK_CAP_KEY);
+        values.kothTarget = lobbyNumber(LOBBY_KOTH_KEY);
+        matchValues(&proposed, &values);
     }
 
     s_proposed = proposed;
-    s_proposedRankCap = rankCap;
+    s_proposedValues = values;
 }
 
 static void matchRulesTick() {
@@ -509,7 +491,7 @@ static void matchRulesTick() {
         }
 
         if (s_active != solo) {
-            setActive(solo, 0);
+            setActive(solo, NO_VALUES);
         }
 
         s_committed = false;
@@ -527,7 +509,7 @@ static void matchRulesTick() {
     // others are simulating with it.
     if (inLobby && !s_wasInLobbyScreen) {
         if (s_active) {
-            setActive(0, RANK_CAP_NONE);
+            setActive(0, NO_VALUES);
         }
 
         s_committed = false;
@@ -556,7 +538,7 @@ static void matchRulesTick() {
     // The narrowed choice as it stood in the lobby. Nothing to post means a
     // vanilla match, which needs no message at all.
     if (lobbyIsLocalOwner() && s_proposed) {
-        postRules(s_proposed, s_proposedRankCap);
+        postRules(s_proposed, s_proposedValues);
     }
 }
 
@@ -565,7 +547,7 @@ bool matchRulesSinglePlayer() { return !s_inSteamLobby && !networkSession(); }
 int matchRulesView(MatchRuleView *out, int max) {
     uint32_t common = handshakeCommonRules();
     uint32_t proposed = s_proposed;
-    uint32_t rankCap = s_proposedRankCap;
+    RuleValues values = s_proposedValues;
     bool solo = matchRulesSinglePlayer();
     int n = 0;
 
@@ -579,7 +561,7 @@ int matchRulesView(MatchRuleView *out, int max) {
     // Read from the map file, which every player has, so it shows at once.
     if (s_locked) {
         proposed = s_lockedRules;
-        rankCap = s_lockedRankCap;
+        values = s_lockedValues;
     }
 
     for (int i = 0; i < RULE_COUNT && n < max; ++i) {
@@ -594,10 +576,12 @@ int matchRulesView(MatchRuleView *out, int max) {
 
         if (RULES[i].bit == RULE_RANK_CAP) {
             out[n].widestValue = rankCapName(4); // "Knight Bachelor"
+        } else if (RULES[i].bit == RULE_KING_OF_THE_HILL) {
+            out[n].widestValue = kothWidestLabel();
+        }
 
-            if (out[n].proposed) {
-                out[n].value = rankCapName((int)rankCap);
-            }
+        if (out[n].proposed) {
+            out[n].value = valueText(RULES[i].bit, values);
         }
 
         ++n;
@@ -636,7 +620,7 @@ int matchRulesView(MatchRuleView *out, int max) {
 // Off, then each cap from the lowest to the highest, then off again; `back` walks
 // the other way.
 static void cycleRankCap(bool back) {
-    uint32_t cap = s_chosenRankCap;
+    uint32_t cap = s_chosenValues.rankCap;
 
     if (back) {
         if (cap == RANK_CAP_NONE) {
@@ -656,7 +640,7 @@ static void cycleRankCap(bool back) {
         cap = RANK_CAP_NONE;
     }
 
-    s_chosenRankCap = cap;
+    s_chosenValues.rankCap = cap;
     s_chosen &= ~RULE_RANK_CAP;
 
     if (cap != RANK_CAP_NONE) {
@@ -665,6 +649,31 @@ static void cycleRankCap(bool back) {
     } else {
         configSetString(INI_SECTION, RANK_CAP_INI_KEY, "None");
     }
+}
+
+static void cycleKothTarget(bool back) {
+    const uint32_t target = kothStepTarget(s_chosenValues.kothTarget, back);
+    char text[12] = "None";
+
+    s_chosenValues.kothTarget = target;
+    s_chosen &= ~RULE_KING_OF_THE_HILL;
+
+    if (target) {
+        s_chosen |= RULE_KING_OF_THE_HILL;
+        snprintf(text, sizeof(text), "%u", target);
+    }
+
+    configSetString(INI_SECTION, KOTH_INI_KEY, text);
+}
+
+static uint32_t loadKothTarget() {
+    char value[32];
+
+    if (!configString(INI_SECTION, KOTH_INI_KEY, value, sizeof(value))) {
+        return 0;
+    }
+
+    return kothParseTarget(value);
 }
 
 // The ini names the rank; anything that is not a cap this build offers is None.
@@ -730,15 +739,15 @@ bool matchRuleToggle(int index, bool back) {
         return false;
     }
 
-    if (rule.bit == RULE_RANK_CAP) {
-        cycleRankCap(back);
-        s_proposed = hostProposal();
-        s_proposedRankCap = RANK_CAP_NONE;
-
-        if (s_proposed & RULE_RANK_CAP) {
-            s_proposedRankCap = s_chosenRankCap;
+    if (rule.bit == RULE_RANK_CAP || rule.bit == RULE_KING_OF_THE_HILL) {
+        if (rule.bit == RULE_RANK_CAP) {
+            cycleRankCap(back);
+        } else {
+            cycleKothTarget(back);
         }
 
+        s_proposed = hostProposal();
+        s_proposedValues = hostValues(s_proposed);
         return true;
     }
 
@@ -756,26 +765,29 @@ bool matchRuleToggle(int index, bool back) {
     return true;
 }
 
-void matchRulesLock(uint32_t rules, uint32_t rankCap) {
+void matchRulesLock(uint32_t rules, uint32_t rankCap, uint32_t kothTarget) {
     s_locked = true;
     s_lockedRules = rules;
-    s_lockedRankCap = rankCap;
+    s_lockedValues = {rankCap, kothTarget};
+    matchValues(&s_lockedRules, &s_lockedValues);
 }
 
 void matchRulesUnlock() { s_locked = false; }
 
-void matchRulesRecover(uint32_t rules, uint32_t rankCap) {
+void matchRulesRecover(uint32_t rules, uint32_t rankCap, const KothState &koth) {
     s_committed = true;
     s_posted = true;
     s_recovering = true;
-    setActive(rules & s_supported, rankCap);
+    setActive(rules & s_supported, {rankCap, koth.target});
+    kothRestore(koth);
 }
 
 void matchRulesCapture(MatchRulesState *out) {
     out->active = s_active;
     out->hostPeer = hostPeer();
     out->committed = s_committed;
-    out->rankCap = s_activeRankCap;
+    out->rankCap = s_activeValues.rankCap;
+    kothCapture(&out->koth);
 }
 
 // A rule this build cannot run stays off, as a rules line naming one would leave
@@ -784,7 +796,7 @@ void matchRulesCapture(MatchRulesState *out) {
 // those builds switched fixes on only in a handful of campaign missions.
 void matchRulesReplayBegin(const MatchRulesState *state) {
     uint32_t active = 0;
-    uint32_t rankCap = RANK_CAP_NONE;
+    RuleValues values = NO_VALUES;
 
     s_replay = true;
     s_replayAnyHost = state == nullptr;
@@ -794,19 +806,24 @@ void matchRulesReplayBegin(const MatchRulesState *state) {
 
     if (state) {
         active = state->active;
-        rankCap = state->rankCap;
+        values = {state->rankCap, state->koth.target};
         s_replayHostPeer = state->hostPeer;
         s_committed = state->committed;
     }
 
-    setActive(active & s_supported, rankCap);
+    setActive(active & s_supported, values);
+
+    if (state) {
+        kothRestore(state->koth);
+    }
 }
 
 void matchRulesReplaySave(MatchRulesReplayPosition *out) {
     out->state.active = s_active;
     out->state.hostPeer = s_replayHostPeer;
     out->state.committed = s_committed;
-    out->state.rankCap = s_activeRankCap;
+    out->state.rankCap = s_activeValues.rankCap;
+    kothCapture(&out->state.koth);
     out->anyHost = s_replayAnyHost;
 }
 
@@ -816,7 +833,8 @@ void matchRulesReplayRestore(const MatchRulesReplayPosition &in) {
     s_replayHostPeer = in.state.hostPeer;
     s_committed = in.state.committed;
     s_posted = true;
-    setActive(in.state.active & s_supported, in.state.rankCap);
+    setActive(in.state.active & s_supported, {in.state.rankCap, in.state.koth.target});
+    kothRestore(in.state.koth);
 }
 
 // Back to the live rules: vanilla, until the frame tick decides otherwise.
@@ -832,7 +850,7 @@ void matchRulesReplayEnd() {
     s_gameSeenMs = 0;
     s_wasInGame = false; // decide afresh: a pause-menu load can end playback in game
     s_solo = false;
-    setActive(0, RANK_CAP_NONE);
+    setActive(0, NO_VALUES);
 }
 
 void installMatchRules() {
@@ -852,9 +870,15 @@ void installMatchRules() {
         if (rule.fix) {
             s_fixes |= rule.bit;
         } else if (rule.bit == RULE_RANK_CAP) {
-            s_chosenRankCap = loadRankCap();
+            s_chosenValues.rankCap = loadRankCap();
 
-            if (s_chosenRankCap != RANK_CAP_NONE) {
+            if (s_chosenValues.rankCap != RANK_CAP_NONE) {
+                s_chosen |= rule.bit;
+            }
+        } else if (rule.bit == RULE_KING_OF_THE_HILL) {
+            s_chosenValues.kothTarget = loadKothTarget();
+
+            if (s_chosenValues.kothTarget) {
                 s_chosen |= rule.bit;
             }
         } else if (configInt(INI_SECTION, rule.iniKey, 0) == 1) {

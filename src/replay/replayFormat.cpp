@@ -294,6 +294,25 @@ uint32_t replayValidatePathState(const void *data, uint32_t bytes) {
     return header[2];
 }
 
+bool replayValidateKoth(const void *data, uint32_t bytes, KothState *out) {
+    uint32_t header[2] = {};
+    KothState state;
+
+    if (!data || bytes != sizeof(header) + sizeof(state)) {
+        return false;
+    }
+
+    memcpy(header, data, sizeof(header));
+    memcpy(&state, (const uint8_t *)data + sizeof(header), sizeof(state));
+
+    if (header[0] != REPLAY_KOTH_MAGIC || header[1] != 1 || !kothStateValid(state)) {
+        return false;
+    }
+
+    *out = state;
+    return true;
+}
+
 bool replayValidatePrng(
     const void *data, uint32_t bytes, uint32_t maxEntries, ReplayPrngLayout *out
 ) {

@@ -63,6 +63,10 @@ SRCS = src/dllmain.cpp \
        src/patches/decomRecom.cpp \
        src/patches/towerRiders.cpp \
        src/patches/rankCap.cpp \
+       src/patches/koth.cpp \
+       src/patches/kothPanel.cpp \
+       src/patches/kothPlan.cpp \
+       src/patches/rulesTag.cpp \
        src/patches/crimeExclusion.cpp \
        src/patches/rangedWalkGuard.cpp \
        src/patches/attackVoices.cpp \
@@ -174,7 +178,8 @@ tool-test: $(TOOL_TEST)
 TEST_BIN  = tests/replay-tests
 TEST_SRCS = tests/replayTests.cpp src/replay/replayFormat.cpp src/replay/replayRetime.cpp \
             src/replay/replayTitle.cpp src/patches/waitNoticeText.cpp \
-            src/patches/turnBufferPlan.cpp
+            src/patches/turnBufferPlan.cpp src/patches/kothPlan.cpp \
+            src/patches/rulesTag.cpp src/recovery/recoveryFile.cpp
 HOSTCXX   = g++
 
 $(TEST_BIN): $(TEST_SRCS) $(HDRS) tests/host/windows.h

@@ -216,6 +216,13 @@ const PATCHES = [
     how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press U with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
+    id:"king-of-the-hill", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    title:"King of the Hill",
+    was:"The only way to win a multiplayer match was to destroy every enemy lord. Stronghold Legends has a King of the Hill mode, but Stronghold 2 never got one.",
+    now:"The host can make one village near the middle of the map the hill. A team scores while it alone has troops at the village's flag, and the first team to the host's target wins. Destroying every enemy lord still wins too. A panel shows who holds the hill and everyone's points. Computer players do not try to take the hill, and a few maps have no village to use as one.",
+    how:"As host, click King of the Hill in the lobby panel to step through 100 to 2000 points; right-click steps back. 500 points take about 10 minutes of holding the hill. Press I in the match to move the camera to it. It only takes effect when every player has the patch."
+  },
+  {
     id:"peace-time", cat:"multiplayer", kind:"feature", version:"0.10.0", mp:"host", optIn:true,
     title:"Peace time countdown",
     was:"Players who agreed on a few minutes of peace at the start of a match had to keep time themselves, and nobody could be sure when it was over.",
@@ -407,6 +414,7 @@ const PATCHES = [
    ================================================================== */
 const HISTORY = [
   { v:"next", date:"", items:[
+    "King of the Hill: the host can make one village the hill, and the first team to hold its flag long enough wins",
     "Replays no longer miss an order given at the very moment the recording starts"
   ]},
   { v:"0.11.0", date:"", items:[
@@ -523,6 +531,7 @@ const SETTINGS = [
     ["FormationKnot","Numpad3","Puts the troops you have selected into Defensive Knot."],
     ["FormationOpen","Numpad4","Puts the troops you have selected into Open Order."],
     ["DismountTower","U","Brings troops riding a siege tower back down, when that match rule is on."],
+    ["ShowHill","I","Moves the camera to the hill in a King of the Hill match."],
     ["AutoMarketPanel","Backtick","Opens the automatic buying and selling panel."],
     ["ReplayPanel","RBracket","Shows or hides the stats panel while you watch a replay."],
     ["ReplaySkip","Period","Skips a minute ahead while you watch a replay."],

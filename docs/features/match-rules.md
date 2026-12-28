@@ -26,6 +26,7 @@ settings of a match, not of a player.
 | Unit cap 550 | option | `UnitCap550` | `0x20` | [unit-cap-raise.md](unit-cap-raise.md) |
 | Dead shields let shots through | option | `DeadShieldPassThrough` | `0x40` | [dead-shield-pass-through.md](dead-shield-pass-through.md) |
 | Max rank | option, with a value | `MaxRank` (a rank name, or `None`) | `0x100` | [rank-cap.md](rank-cap.md) |
+| King of the Hill | option, with a value | `KingOfTheHill` (points to win, or `None`) | `0x10000` | [king-of-the-hill.md](king-of-the-hill.md) |
 | Decom/Recom | option, needs the disband fix | `DecomRecom` | `0x200` | [decom-recom.md](decom-recom.md) |
 | Troops ride siege towers | option, also in single player | `TowerRiders` | `0x400` | [tower-riders.md](tower-riders.md) |
 
@@ -89,9 +90,11 @@ Match rules: Ballista auto-fire [sh2up:1:1]
 ```
 
 A rule with a value adds it as a last field, present only when that rule is on:
-`Match rules: Max rank Baron [sh2up:1:100:7]`. Builds without the rule never see that form,
-because the host only offers a rule everyone advertises. The readable part is cut short if it
-would not leave room for the tag.
+`Match rules: Max rank Baron [sh2up:1:100:7]`, or
+`Match rules: King of the Hill 500 points [sh2up:1:10000:k500]`; with both, the rank comes
+first (`:7:k500`). `rulesTag.cpp` reads and writes the tag. Builds without the rule never see
+that form, because the host only offers a rule everyone advertises. The readable part is cut
+short if it would not leave room for the tag.
 
 Every patched client switches those rules on as that line executes, and switches them off
 again once the match is over for that client. A rule that is not in the line stays vanilla.
@@ -134,7 +137,8 @@ the rules there, after the stock code has shown the line.
 A line switches rules on only if all of these hold. Every input is part of the lockstep
 command or follows from command order, so every client reaches the same answer:
 
-- it ends with exactly `[sh2up:<protocol>:<1-8 hex digits>]`;
+- it ends with exactly `[sh2up:<protocol>:<1-8 hex digits>]`, with the value fields above
+  exactly when their rules are in it;
 - the protocol is this build's `HANDSHAKE_PROTOCOL`;
 - its sender peer id equals the **host's peer id** `net+0x50`;
 - no rules line has executed yet in this match;
@@ -214,7 +218,8 @@ list of tracked bits is in [multiplayer-replays.md](multiplayer-replays.md#simul
 - The host publishes its narrowed choice as Steam lobby data `sh2up_rules` (hex), once a
   second when it changes. Other players read it for their lobby panel, and narrow it again
   by their own view of the lobby. This is display only: nothing is committed from lobby
-  data. The rank cap's value goes beside it as `sh2up_rankcap` (decimal).
+  data. The rank cap's value goes beside it as `sh2up_rankcap` (decimal), the King of
+  the Hill target as `sh2up_koth`.
 - Each build advertises the rules whose sites verified on that machine, through the
   handshake's member data (`handshakeSetSupportedRules`). A rule whose install failed is
   never advertised, so it shows as `unavailable` to everyone.

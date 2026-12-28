@@ -3,8 +3,11 @@
 // and UBSan by `make test`, so an out-of-bounds read in a parser fails the run
 // even when it would not crash.
 
+#include "patches/kothPlan.h"
+#include "patches/rulesTag.h"
 #include "patches/turnBufferPlan.h"
 #include "patches/waitNoticeText.h"
+#include "recovery/recoveryFile.h"
 #include "replay/checksumVote.h"
 #include "replay/replayFormat.h"
 #include "replay/replayRetime.h"
@@ -1243,6 +1246,206 @@ static void testTurnBufferLockstep() {
     }
 }
 
+static bool parseTag(const wchar_t *text, RulesTag *out) {
+    return rulesTagParse(text, (int)std::wcslen(text), out);
+}
+
+static void testRulesTag() {
+    RulesTag t = {};
+    CHECK(parseTag(L"Match rules: Ballista auto-fire [sh2up:1:1]", &t));
+    CHECK(t.protocol == 1 && t.rules == 1 && t.rankCap == RULES_TAG_NO_CAP && !t.kothTarget);
+    CHECK(parseTag(L"[sh2up:1:1aF:0]", &t) && t.rules == 0x1af && t.rankCap == 0);
+    CHECK(parseTag(L"[sh2up:1:10100:7:k500]", &t) && t.rankCap == 7 && t.kothTarget == 500);
+    CHECK(parseTag(L"[sh2up:1:10000:k2000]", &t));
+    CHECK(t.rankCap == RULES_TAG_NO_CAP && t.kothTarget == 2000);
+    // The last tag on the line counts.
+    CHECK(parseTag(L"[sh2up:1:2] [sh2up:1:4]", &t) && t.rules == 4);
+
+    static const wchar_t *BAD[] = {
+        L"",
+        L"[sh2up:",
+        L"[sh2up:1:1",
+        L"[sh2up:1:1] ",
+        L"[sh2up::1]",
+        L"[sh2up:1:]",
+        L"[sh2up:11111:1]",
+        L"[sh2up:1:123456789]",
+        L"[sh2up:1:1:]",
+        L"[sh2up:1:1:777]",
+        L"[sh2up:1:1:7:]",
+        L"[sh2up:1:1:7:500]",
+        L"[sh2up:1:1:k]",
+        L"[sh2up:1:1:k0]",
+        L"[sh2up:1:1:k100000]",
+        L"[sh2up:1:1:k500:7]",
+        L"[sh2up:1:1:k-5]",
+        L"[sh2up-pt:20]",
+    };
+
+    for (const wchar_t *text : BAD) {
+        t.rules = 77;
+        CHECK(!parseTag(text, &t) && t.rules == 77);
+    }
+
+    const RulesTag tags[] = {
+        {1, 0x1, RULES_TAG_NO_CAP, 0},
+        {1, 0x1ffff, 8, 0},
+        {1, 0x10000, RULES_TAG_NO_CAP, 100},
+        {1, 0xffffffff, 0, KOTH_TARGET_MAX},
+    };
+
+    for (const RulesTag &tag : tags) {
+        wchar_t text[RULES_TAG_MAX];
+        const int length = rulesTagFormat(tag, text);
+        CHECK(length == (int)std::wcslen(text) && rulesTagParse(text, length, &t));
+        CHECK(
+            t.protocol == tag.protocol && t.rules == tag.rules && t.rankCap == tag.rankCap &&
+            t.kothTarget == tag.kothTarget
+        );
+    }
+
+    wchar_t text[RULES_TAG_MAX];
+    rulesTagFormat(tags[2], text);
+    CHECK(std::wcscmp(text, L"[sh2up:1:10000:k100]") == 0);
+}
+
+static KothState kothState(uint32_t target) {
+    KothState s = {};
+    s.target = target;
+    s.hill = KOTH_HILL_PICKED;
+    s.estate = 9;
+    s.tile = 128 | 100 << 16;
+    return s;
+}
+
+static void testKothHill() {
+    const KothPlace castles[] = {{1, 20, 20}, {2, 230, 230}};
+    const KothPlace villages[] = {{5, 25, 25}, {6, 128, 120}, {7, 20, 230}, {8, 240, 20}};
+
+    CHECK(kothPickHill(villages, 4, castles, 2) == 1);
+    // The far corners are as fair as the middle but a long way for both.
+    CHECK(kothPickHill(villages + 2, 2, castles, 2) >= 0);
+    CHECK(kothPickHill(villages, 0, castles, 2) == -1);
+    CHECK(kothPickHill(villages, 4, castles, 0) == -1);
+    CHECK(kothPickHill(villages, 4, castles, 1) == 0);
+
+    // A tie goes to the lower estate, whatever order the lists are in.
+    const KothPlace tie[] = {{9, 128, 100}, {4, 128, 156}};
+    const KothPlace ends[] = {{1, 28, 128}, {2, 228, 128}};
+    const KothPlace tieBack[] = {tie[1], tie[0]};
+    const KothPlace endsBack[] = {ends[1], ends[0]};
+    CHECK(tie[kothPickHill(tie, 2, ends, 2)].estate == 4);
+    CHECK(tieBack[kothPickHill(tieBack, 2, endsBack, 2)].estate == 4);
+
+    const KothState s = kothState(100);
+    CHECK(kothAtHill(s, 128, 100) && kothAtHill(s, 133, 95) && kothAtHill(s, 123, 105));
+    CHECK(!kothAtHill(s, 134, 100) && !kothAtHill(s, 128, 94) && !kothAtHill(s, -1, -1));
+    CHECK(!kothAtHill(KothState{}, 0, 0));
+}
+
+static void testKothScore() {
+    KothState s = kothState(3);
+    KothSeat seats[KOTH_ESTATES] = {};
+    seats[1] = {true, 1, false};
+    seats[2] = {true, 1, false};
+    seats[3] = {true, 2, false};
+    CHECK(kothHolder(seats) == KOTH_NOBODY);
+    kothScore(&s, seats, KOTH_NOBODY);
+    kothScore(&s, seats, KOTH_CONTESTED);
+    CHECK(s.points[1] == 0 && s.points[3] == 0);
+
+    seats[1].atHill = true;
+    CHECK(kothHolder(seats) == 1);
+    kothScore(&s, seats, 1);
+    CHECK(s.points[1] == 1 && s.points[2] == 1 && s.points[3] == 0);
+    seats[2].atHill = true;
+    CHECK(kothHolder(seats) == 1); // team-mates do not contest each other
+    seats[3].atHill = true;
+    CHECK(kothHolder(seats) == KOTH_CONTESTED);
+
+    // A fallen player neither holds nor contests, and their team keeps its points.
+    seats[1].playing = false;
+    seats[2].atHill = false;
+    CHECK(kothHolder(seats) == 2 && kothTeamPoints(s, seats, 1) == 1);
+    CHECK(kothWinner(s, seats) == KOTH_NOBODY);
+
+    for (int i = 0; i < 5; ++i) {
+        kothScore(&s, seats, 2);
+    }
+
+    CHECK(s.points[3] == 3 && s.points[1] == 1 && kothWinner(s, seats) == 2);
+    CHECK(kothStateValid(s) && kothWinner(KothState{}, seats) == KOTH_NOBODY);
+}
+
+static void testKothTargets() {
+    uint32_t target = 0;
+    int steps = 0;
+
+    do {
+        const uint32_t next = kothStepTarget(target, false);
+        CHECK(kothStepTarget(next, true) == target);
+        target = next;
+        ++steps;
+        CHECK(!target || (kothTargetValid(target) && kothTargetLabel(target)));
+    } while (target && steps < 50);
+
+    CHECK(steps == 10 && !kothTargetLabel(0) && !kothTargetLabel(123));
+    CHECK(kothParseTarget("500") == 500 && kothParseTarget("2000") == 2000);
+
+    for (const char *text : {"None", "", "0", "123", "500 ", "-500", "50000", "4294967796"}) {
+        CHECK(kothParseTarget(text) == 0);
+    }
+}
+
+static void testKothStored() {
+    KothState s = kothState(500);
+    s.points[2] = 499;
+    s.points[31] = 500;
+    std::vector<uint8_t> v;
+    putWord(v, REPLAY_KOTH_MAGIC);
+    putWord(v, 1);
+    put(v, s);
+    KothState out = {};
+    CHECK(replayValidateKoth(v.data(), (uint32_t)v.size(), &out));
+    CHECK(std::memcmp(&out, &s, sizeof(s)) == 0);
+    CHECK(!replayValidateKoth(v.data(), (uint32_t)v.size() - 1, &out));
+    CHECK(!replayValidateKoth(nullptr, 0, &out));
+    v[4] = 2;
+    CHECK(!replayValidateKoth(v.data(), (uint32_t)v.size(), &out));
+
+    KothState bad = s;
+    bad.points[4] = 501;
+    CHECK(!kothStateValid(bad));
+    bad = s;
+    bad.estate = 32;
+    CHECK(!kothStateValid(bad));
+    bad = s;
+    bad.hill = KOTH_HILL_NONE;
+    CHECK(!kothStateValid(bad));
+    bad = KothState{};
+    CHECK(!kothStateValid(bad));
+    bad.target = 100;
+    CHECK(kothStateValid(bad));
+    bad.target = KOTH_TARGET_MAX + 1;
+    CHECK(!kothStateValid(bad));
+
+    // Through a recovery map's header, which the rule being off leaves alone.
+    std::vector<uint8_t> save, map, plain;
+    putWord(save, 0);
+    putWord(save, 0);
+    putWord(save, 0x9c78);
+    RecoveryInfo info, read;
+    CHECK(recoveryAddHeader(save, info, &plain));
+    CHECK(recoveryReadHeader(plain.data(), plain.size(), &read) && !read.koth.target);
+    info.koth = s;
+    CHECK(recoveryAddHeader(save, info, &map) && map.size() > plain.size());
+    CHECK(recoveryReadHeader(map.data(), map.size(), &read));
+    CHECK(std::memcmp(&read.koth, &s, sizeof(s)) == 0);
+    info.koth.points[2] = 501;
+    CHECK(recoveryAddHeader(save, info, &map));
+    CHECK(recoveryReadHeader(map.data(), map.size(), &read) && !read.koth.target);
+}
+
 int main() {
     if (!replayRetimeAcquire()) {
         std::printf("retime storage unavailable\n");
@@ -1274,6 +1477,11 @@ int main() {
     testChecksumVote();
     testTurnBufferParsing();
     testTurnBufferLockstep();
+    testRulesTag();
+    testKothHill();
+    testKothScore();
+    testKothTargets();
+    testKothStored();
     replayRetimeRelease();
     std::printf("%d checks, %d failed\n", s_checks, s_failures);
     return s_failures ? 1 : 0;
