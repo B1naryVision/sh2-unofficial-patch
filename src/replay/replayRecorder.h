@@ -97,8 +97,12 @@ void replayRecorderNote(const ReplayEventRecord &record, const void *payload);
 enum ReplayArmState : uint32_t {
     REPLAY_ARM_NONE = 0,
     REPLAY_ARM_PENDING = 1, // waiting for the world to settle and the queues to drain
-    REPLAY_ARM_ARMED = 2, // the checkpoint is written and the log is recording
-    REPLAY_ARM_FAILED = 3, // no checkpoint: the save failed or the queue never drained
+    REPLAY_ARM_ARMED = 2, // the checkpoint is good and the log is recording
+    REPLAY_ARM_FAILED = 3, // no checkpoint: the save failed or none was complete
+    // The checkpoint is written and the log is recording, but the checkpoint's own
+    // job has not run yet. Goes on to ARMED, or back to PENDING when that job ran a
+    // command the replay cannot have: the caller then deletes the save.
+    REPLAY_ARM_SAVED = 4,
 };
 
 // Names the checkpoint save, on the frame it is taken: the file name lists the
@@ -110,7 +114,8 @@ typedef bool (*ReplayArmPathFn)(wchar_t *out, size_t cap);
 // queue and no deferred building placement, it asks `savePath` for the file,
 // calls the game's own SaveGame on it and starts the log in the same frame, so
 // no admission can fall between the checkpoint and the log. The checkpoint's
-// tick becomes the recording's epoch.
+// tick becomes the recording's epoch. A checkpoint that turns out to miss a command
+// is taken again, so `savePath` can be asked more than once.
 bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayUpdates);
 void replayRecorderCancelAutoArm();
 

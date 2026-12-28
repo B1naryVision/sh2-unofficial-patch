@@ -95,6 +95,9 @@ static bool s_keyframeExpected = false;
 static wchar_t s_keyframePath[MAX_PATH] = L"";
 static MatchRulesReplayPosition s_keyframeRules = {};
 static wchar_t s_sidecarPath[MAX_PATH] = L"";
+// The checkpoint is written. Confirmed once its own job has run and the replay is
+// known to have every command: nothing is written beside it until then.
+static bool s_checkpointTaken = false;
 static bool s_armConfirmed = false;
 static bool s_exitWritten = false;
 static uint64_t s_checkpointHash = 0;
@@ -406,6 +409,7 @@ static bool newReplayPath(wchar_t *out, size_t cap) {
 static bool armSavePath(wchar_t *out, size_t cap) {
     if (!newReplayPath(s_savePath, MAX_PATH) || !sidecarFor(s_savePath, s_sidecarPath, MAX_PATH) ||
         wcslen(s_savePath) >= cap) {
+        s_savePath[0] = 0; // may name a file that is not ours
         return false;
     }
 
@@ -966,6 +970,22 @@ static void flushFinalLocked(bool complete, uint32_t endReason) {
 
 // ── Recording lifecycle ─────────────────────────────────────────────────────
 
+// The checkpoint is no use: it misses a command, or the match ended before that was
+// known. Its save would only be an odd entry in the Load menu. s_savePath is set as
+// the recorder asks for the file, so this also covers a save this tick never saw.
+static void discardCheckpoint() {
+    s_checkpointTaken = false;
+
+    if (!s_savePath[0]) {
+        return;
+    }
+
+    DeleteFileW(s_savePath);
+    s_savePath[0] = 0;
+    // Counted from the discarded checkpoint.
+    recoverySettingsClearLog();
+}
+
 static void finishRecording(uint32_t reason) {
     if (s_mode != SESSION_RECORDING) {
         return;
@@ -979,10 +999,13 @@ static void finishRecording(uint32_t reason) {
     if (s_armConfirmed) {
         replayRecorderStop();
         flushFinalLocked(true, reason);
+    } else {
+        discardCheckpoint();
     }
 
     releaseRecordingBuffers();
     s_mode = SESSION_IDLE;
+    s_checkpointTaken = false;
     s_armConfirmed = false;
     unlockWriter();
 }
@@ -1005,6 +1028,7 @@ static void beginRecording() {
     }
 
     recoverySettingsClearLog();
+    s_checkpointTaken = false;
     s_armConfirmed = false;
     s_exitWritten = false;
     s_recordedUtc = nowFileTime();
@@ -1039,20 +1063,33 @@ static void recordingTick() {
         const ReplayArmState arm = replayRecorderArmState();
 
         if (arm == REPLAY_ARM_PENDING) {
+            discardCheckpoint(); // the recorder takes another
             return;
         }
 
-        if (arm != REPLAY_ARM_ARMED ||
-            !hashFile(s_savePath, &s_checkpointHash, &s_checkpointSize)) {
+        if (arm != REPLAY_ARM_SAVED && arm != REPLAY_ARM_ARMED) {
             finishRecording(REPLAY_END_STOPPED); // the checkpoint failed: no replay
             return;
         }
 
+        if (!s_checkpointTaken) {
+            s_checkpointTaken = true;
+            replayRecorderEpochTiming(&s_mpPhase, &s_netMode);
+            // Still the save's frame. A rules line that executed before it is in
+            // neither the save nor the log, so its effect is kept here.
+            matchRulesCapture(&s_rules);
+
+            if (!hashFile(s_savePath, &s_checkpointHash, &s_checkpointSize)) {
+                finishRecording(REPLAY_END_STOPPED);
+                return;
+            }
+        }
+
+        if (arm != REPLAY_ARM_ARMED) {
+            return;
+        }
+
         s_armConfirmed = true;
-        replayRecorderEpochTiming(&s_mpPhase, &s_netMode);
-        // Still the save's frame. A rules line that executed before it is in
-        // neither the save nor the log, so its effect is kept here.
-        matchRulesCapture(&s_rules);
         // Only now that this match will produce a replay, so an abandoned arm
         // never costs the oldest one.
         pruneReplays(s_maxReplays - 1);

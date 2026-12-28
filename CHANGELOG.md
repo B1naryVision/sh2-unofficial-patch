@@ -2,6 +2,15 @@
 
 ---
 
+## [Unreleased]
+
+### [Fix] - Replays No Longer Miss an Order From the First Moments
+
+- **What the issue was:** An order given at the very moment a multiplayer recording started could be missing from the replay. A player might never get their first market, for example, and the rest of the replay then went wrong from there.
+- **What we changed:** The patch now checks that the start of the recording has every order, and starts the recording again if one is missing. That can add another very short pause in the first seconds of a match. Replays recorded before this fix cannot be repaired, but another player's replay of the same match may be fine.
+
+---
+
 ## [0.11.0]
 
 ### [Fix] - Troops on Siege Towers Fly Off When Hit

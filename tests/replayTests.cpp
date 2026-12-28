@@ -135,6 +135,52 @@ static void testRetimeExecutedBeforeEpoch() {
 
 // The case that disabled retiming for the rest of a match: more than 4096
 // commands that never execute. They expire after IN_FLIGHT_JOBS instead.
+static bool epochJobLost(const Fixture &f, uint32_t epoch) {
+    return replayEpochJobLostCommand(
+        f.log.data(), (uint32_t)f.log.size(), epoch, f.witness.data(), (uint32_t)f.witness.size()
+    );
+}
+
+static void testEpochJobLostCommand() {
+    Fixture none;
+    CHECK(!epochJobLost(none, 5));
+
+    // A peer's command that arrived after the save and ran in the save's own job.
+    // The retimer leaves the same command out.
+    Fixture late;
+    late.admit(5, 0, VT_HUMAN, 0x100, ORIGIN_REMOTE);
+    late.execute(5, 0, VT_HUMAN, 0x100);
+    CHECK(epochJobLost(late, 5));
+    CHECK(late.run(5).unretimed == 1);
+
+    // Arrived in the save's job, ran in the next: playback can place it.
+    Fixture next;
+    next.admit(5, 0, VT_HUMAN, 0x100, ORIGIN_REMOTE);
+    next.execute(6, 0, VT_HUMAN, 0x100);
+    CHECK(!epochJobLost(next, 5));
+    CHECK(next.run(5).unretimed == 0);
+
+    // The simulation makes its own again, also with a peer's beside them.
+    Fixture own;
+    own.admit(5, 0, VT_AI, 0x100, ORIGIN_AI);
+    own.execute(5, 0, VT_AI, 0x100);
+    CHECK(!epochJobLost(own, 5));
+    own.admit(5, 1, VT_HUMAN, 0x200, ORIGIN_REMOTE);
+    own.execute(5, 1, VT_HUMAN, 0x200);
+    CHECK(epochJobLost(own, 5));
+
+    // Queued before the log started: in neither the save nor the log.
+    Fixture queued;
+    queued.execute(5, 0, VT_HUMAN, 0x100);
+    CHECK(epochJobLost(queued, 5));
+
+    // The address used again by a command of another class is another command.
+    Fixture reused;
+    reused.admit(5, 0, VT_AI, 0x100, ORIGIN_AI);
+    reused.execute(5, 0, VT_HUMAN, 0x100);
+    CHECK(epochJobLost(reused, 5));
+}
+
 static void testRetimeManyNeverExecuted() {
     Fixture f;
 
@@ -1207,6 +1253,7 @@ int main() {
     testRetimeAutonomousUntouched();
     testRetimeNeverExecuted();
     testRetimeExecutedBeforeEpoch();
+    testEpochJobLostCommand();
     testRetimeManyNeverExecuted();
     testRetimeTokenReuse();
     testRetimeHooksMissing();

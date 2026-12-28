@@ -279,8 +279,9 @@ exactly as the live one did. Most of the replay code exists to make that true.
    the match rules in force, which the save format does not keep, are captured in
    the same frame. The save waits 25 world updates, and then for a moment with
    no unit between two steps, so that `PATH` is empty and v0.10.0 plays the
-   replay exactly too. On maps where someone is always walking it stops waiting
-   after 135 updates (3 seconds). A match started from a
+   replay exactly too, and with [every player's turn in](#commands-in-the-checkpoints-own-job).
+   On maps where someone is always walking, or with a slow connection, it stops
+   waiting after 135 updates (3 seconds). A match started from a
    [recovery map](recovery-saves.md) is recorded from its first update, and its
    checkpoint is a copy of that map, unless a command is already queued at that
    moment: neither the map nor the log would hold it, so the recording falls back
@@ -298,6 +299,51 @@ exactly as the live one did. Most of the replay code exists to make that true.
    with buildings placed in jobs 1-3), and every later `DeleteBuildingChore`
    misses, since it names its target by handle (slot plus the match-wide serial
    at `BuildingMgr+4`).
+
+   #### Commands in the checkpoint's own job
+
+   An empty queue is not enough. The save falls between two jobs, and until a
+   player's turn for the next one is closed, more commands can arrive with it. They
+   run in that same job, the checkpoint's own. Playback admits a command one job
+   before it runs, so its first possible job is the one after. Until 0.11.0 the
+   retimer dropped such a command as never executed, and nothing said so.
+
+   Found in a five-player match recorded on 2026-12-27 with 0.11.0. One player's
+   first market was placed in that job. The replay went wrong from the start: that
+   player had no market, and every building placed later had a handle one too low, so
+   each `DeleteBuildingChore` missed. How to see it in a sidecar:
+
+   - the first `CMDS` record has serial 2, not 1, and `unretimedCount` counts it.
+     (Missing serials at the *end* are commands in flight when the match ended, which
+     is normal.)
+   - the checkpoint's `BuildingMgr` block, straight after that name in the third zlib
+     stream, holds the next building serial (its last word). Number the logged
+     `PlaceBuildingChore`s from there and compare with the handles in the
+     `DeleteBuildingChore`s: here they were all one off.
+
+   Such a replay cannot be repaired, since the dropped command is in neither file.
+   Another player's recording of the match has its own checkpoint.
+
+   The recorder now does two things (`replayRecorder.cpp`):
+
+   - **Waits for the turns.** While the 135 updates last, it saves only when
+     `lockstepMissingPeers` finds nobody missing, the engine's own test before it runs
+     a job (VA `0x7652d0`). With every turn closed, nothing more can join that job.
+     This cannot be relied on: `NetGameMgr::tick` (`0x767950`) reads the network and
+     runs the job in one call, so with a slow connection no frame ever sees the last
+     turn in and the job not yet run.
+   - **Checks the job.** The arm stays in `REPLAY_ARM_SAVED` until the checkpoint's
+     job has run. `replayEpochJobLostCommand` (`replayRetime.cpp`, covered by
+     `make test`) then looks through the witness for a command that ran in it and that
+     playback would have to inject. If there is one, the log is emptied, the save is
+     deleted and another is taken, at most 5 in all. After that the match is not
+     recorded, as when the queue never empties. No sidecar is written and no old
+     replay is deleted before the check has passed.
+
+   Each extra save is another short pause for the whole match. A recovered match that
+   needs one continues with a live save, since its map is only right before the first
+   update.
+
    #### What the checkpoint save must not change
 
    The stock save writes back to the live world as it serializes: it truncates
@@ -656,9 +702,11 @@ All RVAs (VA - `0x400000`). The main sites; each file documents its own in full.
   recorded cursor (first `PRNG` `startCursor0` equal to the high half of
   `reserved[0]`). If the peer map cannot be read the check falls back to the
   local queue alone, as before.
-- A command a peer sends for the checkpoint's own job after the save is taken
-  still runs live in that job, which playback cannot reach (it injects a job
-  ahead). The retimer leaves it out as never executed (`unretimedCount`).
+- Replays recorded with v0.11.0 or older can lack a command that ran in the
+  checkpoint's own job, and then go wrong from the start. See
+  [Commands in the checkpoint's own job](#commands-in-the-checkpoints-own-job).
+  The fix has host tests but no playtest yet: neither the wait nor a second save has
+  been seen in a live match.
 - A replay only plays on the same game executable it was recorded with. Any
   other build is refused, and the save loads as a normal save.
 - A sidecar written before the match rules were recorded (no flag `0x100`)

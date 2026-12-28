@@ -439,6 +439,50 @@ void replayRetime(
     out->planWords = words;
 }
 
+// Whether playback injects the command admitted as `order` in job `tick`. One the
+// log does not have counts as injected: playback has nothing to make it from.
+static bool admissionInjected(const uint8_t *log, uint32_t used, uint32_t tick, uint16_t order) {
+    uint32_t offset = 0;
+
+    while (offset + sizeof(ReplayEventRecord) <= used) {
+        ReplayEventRecord e;
+        memcpy(&e, log + offset, sizeof(e));
+
+        if (e.simulationTick == tick && e.order == order) {
+            return replayEventRequiresInjection(e);
+        }
+
+        offset += sizeof(e) + e.payloadLength;
+    }
+
+    return true;
+}
+
+bool replayEpochJobLostCommand(
+    const uint8_t *log, uint32_t used, uint32_t epochTick, const ReplayBoundaryEntry *b,
+    uint32_t count
+) {
+    for (uint32_t i = 0; i < count; ++i) {
+        if (b[i].trace.phase != 2 || b[i].trace.simulationTick > epochTick) {
+            continue;
+        }
+
+        uint32_t adm = i;
+
+        while (adm > 0 && !(b[adm - 1].trace.phase == 1 && samePending(b[adm - 1], b[i]))) {
+            --adm;
+        }
+
+        // Without an admission it was queued before the log started.
+        if (adm == 0 ||
+            admissionInjected(log, used, b[adm - 1].trace.simulationTick, b[adm - 1].trace.order)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 const ReplayRetimeRef *replayRetimeRefs() { return s_refs; }
 
 const uint32_t *replayRetimePlanWords() { return s_planWords; }

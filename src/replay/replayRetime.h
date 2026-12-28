@@ -86,6 +86,16 @@ void replayRetime(
     uint32_t count, uint32_t dropped, uint32_t hooks, uint32_t limitTick, ReplayRetimeResult *out
 );
 
+// True when the checkpoint's own job ran a command that playback cannot give it. A
+// remote packet arriving after the save can still run in that job, and playback
+// admits a command one job before it runs. Neither the save nor the retimed log
+// has such a command. Autonomous ones do not count: the simulation makes them
+// again. Needs the witness and the log from the save until that job has run.
+bool replayEpochJobLostCommand(
+    const uint8_t *log, uint32_t used, uint32_t epochTick, const ReplayBoundaryEntry *boundaries,
+    uint32_t count
+);
+
 // Valid until the next replayRetime call.
 const ReplayRetimeRef *replayRetimeRefs();
 const uint32_t *replayRetimePlanWords(); // "EXOR", 1, jobs, then per job

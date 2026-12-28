@@ -1,12 +1,14 @@
 #include "replayRecorder.h"
 
 #include "../core/exeBase.h"
+#include "../core/lockstepQueues.h"
 #include "../core/observerContext.h"
 #include "choreCodec.h"
 #include "keyframeSerial.h"
 #include "prngGuard.h"
 #include "replayCommon.h"
 #include "replayGovernors.h"
+#include "replayRetime.h"
 #include "replayTrace.h"
 
 #include <cstring>
@@ -34,10 +36,15 @@ static uint32_t s_epochNetMode = 0;
 // ARM_QUEUE_WAIT_MAX frames, and a queue that never drains abandons the
 // recording rather than take a save that would lose commands.
 static const uint32_t ARM_QUEUE_WAIT_MAX = 900;
-// 3 seconds at normal speed. A map with many units on the move from the start never
-// has such a moment, and is then recorded with a PATH section rather than without its
-// beginning.
-static const uint32_t ARM_STEP_WAIT_UPDATES = 135;
+// How long the save waits for a moment with nobody between two steps and every
+// player's turn in. 3 seconds at normal speed. A map with many units on the move
+// from the start never has such a moment, and is then recorded with a PATH section
+// rather than without its beginning. Nor does a match with a slow connection: the
+// game runs a job in the same update that brings the last turn in.
+static const uint32_t ARM_QUIET_WAIT_UPDATES = 135;
+// A save taken with a turn still out can miss a command, and is then taken again.
+// Every save is a short hitch for the whole match, so not without end.
+static const uint32_t ARM_SAVES_MAX = 5;
 // Counted in world updates, not jobs: a networked job runs five of them.
 static const uintptr_t WORLD_TICK_RVA = 0x6e8bd4;
 
@@ -46,6 +53,7 @@ static uint32_t s_armDelayUpdates = 0;
 static uint32_t s_armStartUpdate = 0;
 static ReplayArmSaveFn s_armSave = nullptr; // set: no waiting
 static uint32_t s_armQueueWait = 0;
+static uint32_t s_armSaves = 0;
 static wchar_t s_armPath[MAX_PATH] = L"";
 static ReplayArmPathFn s_armPathFn = nullptr;
 // RandomIter #0's cursor (Game at RVA 0x6e8bcc, +0x40078) either side of the
@@ -109,19 +117,53 @@ static bool someoneBetweenSteps() {
     return replayPathStateView(&entries, &count) && count != 0;
 }
 
+// Whether a player's turn for the next job is still out. Commands can arrive with it,
+// and they run in that job: too late for a save taken now, too early for playback.
+static bool turnMissing() {
+    uint32_t peer = 0;
+    return lockstepMissingPeers(&peer, 1) != 0;
+}
+
+// Once the checkpoint's own job has run: keep the checkpoint, or take another.
+static void checkEpochJob() {
+    if (replayTraceCurrentSimulationTick() <= s_epochTick) {
+        return;
+    }
+
+    const ReplayBoundaryEntry *boundaries = nullptr;
+    uint32_t count = 0, dropped = 0, hooks = 0;
+    replayTraceBoundaryView(&boundaries, &count, &dropped, &hooks);
+
+    if (!replayEpochJobLostCommand(s_arena, s_used, s_epochTick, boundaries, count)) {
+        s_armState = REPLAY_ARM_ARMED;
+        return;
+    }
+
+    resetLog();
+    // The recovery map is only right before the first update.
+    s_armSave = nullptr;
+    s_armQueueWait = 0;
+    s_armState = s_armSaves < ARM_SAVES_MAX ? REPLAY_ARM_PENDING : REPLAY_ARM_FAILED;
+}
+
 void replayRecorderFrame() {
+    if (s_armState == REPLAY_ARM_SAVED) {
+        checkEpochJob();
+        return;
+    }
+
     if (s_armState != REPLAY_ARM_PENDING) {
         return;
     }
 
     // Let the world settle before freezing it, then wait for a moment with nobody
-    // between two steps, which a save cannot hold. Whatever the match does until
-    // then is captured by the save, because the save and the arming are the same
-    // moment.
+    // between two steps, which a save cannot hold, and no turn out. Whatever the
+    // match does until then is captured by the save, because the save and the arming
+    // are the same moment.
     const uint32_t updates = worldTick() - s_armStartUpdate;
 
-    if (!s_armSave && (updates < s_armDelayUpdates ||
-                       (updates < ARM_STEP_WAIT_UPDATES && someoneBetweenSteps()))) {
+    if (!s_armSave && (updates < s_armDelayUpdates || (updates < ARM_QUIET_WAIT_UPDATES &&
+                                                       (turnMissing() || someoneBetweenSteps())))) {
         return;
     }
 
@@ -176,7 +218,8 @@ void replayRecorderFrame() {
     s_epochTick = replayTraceCurrentSimulationTick();
     captureEpochTiming();
     s_recording = true;
-    s_armState = REPLAY_ARM_ARMED;
+    ++s_armSaves;
+    s_armState = REPLAY_ARM_SAVED;
     // Same frame as the save: the live occupancy-list order, the damage of every
     // missile in flight and the exact path progress, which the checkpoint cannot
     // carry.
@@ -209,6 +252,7 @@ bool replayRecorderAutoArm(ReplayArmPathFn savePath, uint32_t delayUpdates) {
     s_armStartUpdate = worldTick();
     s_armSave = nullptr;
     s_armQueueWait = 0;
+    s_armSaves = 0;
     s_iter0BeforeSave = s_iter0AfterSave = 0xffffffffu;
     s_armState = REPLAY_ARM_PENDING;
     return true;

@@ -406,6 +406,9 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
+  { v:"next", date:"", items:[
+    "Replays no longer miss an order given at the very moment the recording starts"
+  ]},
   { v:"0.11.0", date:"", items:[
     "Continue a multiplayer match after a desync or crash, from its replay",
     "Replays recorded by the host no longer drift on maps with estates nobody plays",
