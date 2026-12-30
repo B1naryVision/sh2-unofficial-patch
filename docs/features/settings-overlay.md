@@ -1,7 +1,7 @@
 # In-game Settings Menu
 
 **Status:** Added in v0.6.0; extended to every ini option in v0.7.0; six pages and
-the game's own keys in Unreleased
+the game's own keys in v0.12.0
 **Patch type:** No game-code change: a Direct3D-drawn panel
 
 | File | Holds |

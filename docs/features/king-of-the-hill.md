@@ -1,9 +1,11 @@
 # King of the Hill — Match Option
 
-**Status:** Unreleased. Built 2026-12-28 from static analysis. The rules, the stored state and
+**Status:** Added in v0.12.0. Built 2026-12-28 from static analysis. The rules, the stored state and
 the chat tag have host tests. Played once, the same day, by a host with no other human player
-([results](#playtest-of-2026-12-28)); not yet with two patched clients. The ring on the ground and
-the round scoring area came after that match; the same player confirmed the ring in the game.
+([results](#playtest-of-2026-12-28)). The ring on the ground and the round scoring area came after
+that match; the same player confirmed the ring in the game. Tested with multiple patched clients
+before the release. No result is recorded for the hill in replays (test 9) or recovery maps
+(test 10).
 **Config**: the host clicks *King of the Hill* in the [lobby panel](lobby-panel.md) to step
 through the points to win (right-click steps back): Off, 100, 200, 300, 400, 500, 750, 1000,
 1500, 2000. The choice is remembered as `[matchrules] KingOfTheHill = <points>` (`None`, the
@@ -205,5 +207,5 @@ human player connected:
   updates a second. Matches between several players measure about 37
   ([peace-time.md](peace-time.md)), which makes 1.35.
 
-That build still scored in the square and had no ring. Not covered: two clients agreeing, the defeat screen, a contested hill, team-mates, and the hill
-in replays and recovery maps.
+That build still scored in the square and had no ring. Not covered by this match: two clients
+agreeing, the defeat screen, a contested hill, team-mates, and the hill in replays and recovery maps.

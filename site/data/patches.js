@@ -57,7 +57,7 @@ const SITE = {
   releases:    "https://github.com/B1naryVision/sh2-unofficial-patch/releases/latest",
   issues:      "https://github.com/B1naryVision/sh2-unofficial-patch/issues",
   discord:     "BinaryVision",
-  fallbackVer: "v0.11.0",  /* shown if GitHub cannot be reached */
+  fallbackVer: "v0.12.0",  /* shown if GitHub cannot be reached */
 
   /* The video playlist: release walkthroughs, embedded in its own
      section. Clear playlistId to hide that section entirely. */
@@ -216,7 +216,7 @@ const PATCHES = [
     how:"Switch on Troops ride siege towers (as host in the lobby panel, or with TowerRiders=1 in the settings file for single player). Select foot soldiers and right-click your siege tower to board (the cursor shows a ladder); press U with the tower selected to bring everyone down, or with some riders selected to bring just those down. In multiplayer it only takes effect when every player has the patch."
   },
   {
-    id:"king-of-the-hill", cat:"multiplayer", kind:"feature", version:"next", mp:"all", optIn:true,
+    id:"king-of-the-hill", cat:"multiplayer", kind:"feature", version:"0.12.0", mp:"all", optIn:true,
     title:"King of the Hill",
     was:"The only way to win a multiplayer match was to destroy every enemy lord. Stronghold Legends has a King of the Hill mode, but Stronghold 2 never got one.",
     now:"The host can make one village near the middle of the map the hill. A team scores while it alone has troops at the village's flag, and the first team to the host's target wins. Destroying every enemy lord still wins too. A green ring on the ground marks where troops count, and a panel shows who holds the hill and everyone's points. Computer players do not try to take the hill, and a few maps have no village to use as one.",
@@ -320,7 +320,7 @@ const PATCHES = [
     how:"Press J. Prefer the old behaviour? Set SiegeCampJumpOnSecondPress to 0 in the settings file."
   },
   {
-    id:"game-keys", cat:"controls", kind:"feature", version:"next", mp:"solo",
+    id:"game-keys", cat:"controls", kind:"feature", version:"0.12.0", mp:"solo",
     title:"Change the game's own keys",
     was:"The game's keys could not be changed, even the ones you never use or that sit in an awkward place.",
     now:"You can move the keys for panning, rotating and zooming, opening buildings, wall types, pause, game speed and the ten taunts, or switch them off. A shortcut that takes a key has it to itself, so nothing happens twice. Everything starts on the normal keys.",
@@ -420,7 +420,7 @@ const PATCHES = [
    the bottom of the page. Keep it in step with CHANGELOG.md.
    ================================================================== */
 const HISTORY = [
-  { v:"next", date:"", items:[
+  { v:"0.12.0", date:"", items:[
     "King of the Hill: the host can make one village the hill, and the first team to hold its flag long enough wins",
     "Replays no longer miss an order given at the very moment the recording starts",
     "Change the game's own keys in game: camera, buildings, walls, pause, game speed and taunts",

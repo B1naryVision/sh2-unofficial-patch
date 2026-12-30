@@ -2,7 +2,7 @@
 
 ---
 
-## [Unreleased]
+## [0.12.0]
 
 ### [Feature] - Change the Game's Own Keys
 

@@ -41,7 +41,7 @@ No game files are modified. Removing the DLL restores the original behavior comp
 
 ## Current Fixes and Features
 
-### v0.11.0
+### v0.12.0
 
 | Description | Offset | Status |
 | --- | --- | --- |
@@ -60,8 +60,8 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Auto-market with in-game editor (`` ` ``)](docs/features/auto-market.md) | `base+0x21da50`, `base+0x1e1160`, `base+0x37efb0`, `base+0x6bcfd8` | Added in v0.6.0 |
 | [Siege camp hotkey (`J`) opens the panel before moving the camera](docs/features/siege-camp-hotkey.md) | `base+0x1f2c65`, `base+0x1f2c99` | Added in v0.6.0 |
 | [Key combinations (`Ctrl`/`Shift`/`Alt`) for the patch hotkeys, plus the in-game rebind widget](docs/features/keybinding.md) | — | Added in v0.6.0 |
-| [In-game settings menu for keys and every patch setting (`Ctrl+Shift+O`)](docs/features/settings-overlay.md) | — | Added in v0.6.0, extended in v0.7.0; pages by topic in Unreleased |
-| [Rebind the game's own keys](docs/features/game-keys.md) | — | Unreleased |
+| [In-game settings menu for keys and every patch setting (`Ctrl+Shift+O`)](docs/features/settings-overlay.md) | — | Added in v0.6.0, extended in v0.7.0; pages by topic in v0.12.0 |
+| [Rebind the game's own keys](docs/features/game-keys.md) | — | Added in v0.12.0 |
 | [Overlay panels scale to the game's resolution instead of the desktop DPI](docs/features/ui-scale.md) | — | Added in v0.6.1 |
 | [Zoom out to the furthest usable distance (opt-in)](docs/features/zoom-limit.md) | `base+0x362480` | Added in v0.7.0 |
 | [In-progress games hidden from the multiplayer browser](docs/bugs/in-progress-lobbies.md) | `base+0x3e065b`, `base+0x3e06bf` | Fixed in v0.7.0 |
@@ -98,8 +98,8 @@ No game files are modified. Removing the DLL restores the original behavior comp
 | [Troops thrown by a hit no longer hang in the air for good after a Stop order, on automatically when every player has it](docs/bugs/stuck-in-air.md) | `base+0xe5c8d` | Fixed in v0.11.0 |
 | [Recovery saves: continue a multiplayer match after a desync or crash, from its replay](docs/features/recovery-saves.md) | `base+0x2b370`, `base+0x508484`, `base+0x5e2c54`, `base+0x5e2c48` | Added in v0.11.0 |
 | [Replays recorded by the host no longer drift when a computer-run estate builds](docs/features/multiplayer-replays.md#computer-run-estates) | `base+0x599ccc` | Fixed in v0.11.0 |
-| [Replays no longer miss an order given just as the recording starts](docs/features/multiplayer-replays.md#commands-in-the-checkpoints-own-job) | — | Unreleased |
-| [King of the Hill match rule: hold one village's flag to score, first team to the host's target wins, with a green ring on the ground around the hill](docs/features/king-of-the-hill.md) | `base+0x2096c`, `base+0x20050c` | Unreleased |
+| [Replays no longer miss an order given just as the recording starts](docs/features/multiplayer-replays.md#commands-in-the-checkpoints-own-job) | — | Fixed in v0.12.0 |
+| [King of the Hill match rule: hold one village's flag to score, first team to the host's target wins, with a green ring on the ground around the hill](docs/features/king-of-the-hill.md) | `base+0x2096c`, `base+0x20050c` | Added in v0.12.0 |
 | [Formation hotkeys: `Numpad1` Line, `Numpad2` Column, `Numpad3` Defensive Knot, `Numpad4` Open Order](docs/features/formation-hotkeys.md) | `base+0xf3360` | Added in v0.11.0 |
 
 ---

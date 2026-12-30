@@ -1,6 +1,6 @@
 # Rebindable Game Keys
 
-**Status:** Unreleased
+**Status:** Added in v0.12.0
 **Affected version:** Stronghold 2 Steam v1.5.0
 **Patch type:** No game-code change: a window procedure that translates keys
 (`src/patches/gameKeys.cpp`) over a pure key table (`src/core/keyMap.cpp`)
