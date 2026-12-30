@@ -594,6 +594,22 @@ const FAQ = [
   { q:"The game runs slowly on my laptop. What can I do?",
     a:["<p>Many laptops have two graphics chips: a slower one built in to save power, and a faster one for games. Windows may be running Stronghold 2 on the slower one.</p>",
        "<p>To switch it, open Windows <strong>Settings &rarr; System &rarr; Display &rarr; Graphics</strong> and add <code>Stronghold2.exe</code> from the game's folder if it isn't listed. Open its options, choose <strong>High performance</strong>, save, and restart the game.</p>"] },
+  { q:"The game does not start with the patch. What can I do?",
+    a:["<p>Try these in order, and start the game after each one:</p>",
+       "<ol><li>Open Task Manager and choose <strong>Details</strong>. If <code>Stronghold2.exe</code> is still listed, end it.</li>" +
+       "<li>Check that <code>d3d9.dll</code> is still in the game's folder. If it is gone, your antivirus may have removed it. Look in <strong>Windows Security &rarr; Virus &amp; threat protection &rarr; Protection history</strong>, or in your own antivirus.</li>" +
+       "<li>If you downloaded the patch from our release page, right-click <code>d3d9.dll</code> and choose <strong>Properties</strong>. If there is an <strong>Unblock</strong> box, tick it and click OK.</li>" +
+       "<li>On Windows 11, look in <strong>Windows Security &rarr; App &amp; browser control &rarr; Smart App Control settings</strong>. If it is <strong>On</strong>, Windows may be blocking the patch. The next question explains your options.</li>" +
+       "<li>Right-click <code>Stronghold2.exe</code>, choose <strong>Properties &rarr; Compatibility</strong>, and untick compatibility mode, <strong>Disable fullscreen optimizations</strong> and <strong>Run this program as an administrator</strong>.</li>" +
+       "<li>Close overlay programs such as RivaTuner, MSI Afterburner or Discord.</li>" +
+       "<li>Move <code>d3d9.dll</code> out of the game's folder. If the game still does not start, the patch is not the cause.</li></ol>",
+       "<p>If it only starts without the patch, please report it, and tell us your Windows version, graphics card and antivirus. The question about reporting a bug, below, shows where Windows keeps its record of errors.</p>"] },
+  { q:"Windows Smart App Control is blocking the patch. What can I do?",
+    a:["<p>Smart App Control is a Windows 11 feature that can block files which are not signed with a paid certificate, and the patch is not signed. The game then closes without a message. It does not mean that anything is wrong with your game or your PC.</p>",
+       "<p>Windows has no way to allow just one file, so there are two options:</p>",
+       "<ul><li><strong>Leave it on and play without the patch.</strong> Take <code>d3d9.dll</code> out of the game's folder.</li>" +
+       "<li><strong>Turn it off</strong> in <strong>Windows Security &rarr; App &amp; browser control &rarr; Smart App Control settings</strong>. This removes that protection from your whole PC, not just this game. Your antivirus keeps running. Install all Windows updates first: older versions of Windows 11 cannot turn it back on without a reset.</li></ul>",
+       "<p>It is your choice, and leaving it on is perfectly reasonable.</p>"] },
   { q:"I found a bug, or the game still crashes. What should I do?",
     a:["<p>Please report it — crash reports are what make these fixes possible in the first place.</p>",
        "<p>Say what you were doing when it happened and, if you can, how somebody else could make it happen again. &ldquo;It crashed when I fired the catapult at knights getting on horses&rdquo; can be fixed; &ldquo;it crashed randomly&rdquo; usually cannot.</p>",

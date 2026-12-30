@@ -35,6 +35,40 @@ So the strategy is provenance, not evasion:
    weight; an EV certificate additionally grants SmartScreen reputation
    immediately. Nothing below is a substitute for it.
 
+## Smart App Control (a block, not a detection)
+
+**Seen in one player's event log, December 2026.** They reported that the game
+does not start with `d3d9.dll` in the folder and shows no error. A debug build
+blocked this way writes no log either.
+
+Smart App Control (Windows 11) refuses to load an unsigned file unless
+Microsoft's cloud service rates it as reputable. The DLL is refused before its
+`DllMain` runs, so nothing in the patch can report or work around it.
+
+- **Evidence to ask for:** Event Viewer → Applications and Services Logs →
+  Microsoft → Windows → CodeIntegrity → Operational. The player's entry said
+  that `Stronghold2.exe` attempted to load a `d3d9.dll` that "did not meet the
+  Enterprise signing level requirements or violated code integrity policy",
+  with policy ID `{0283ac0f-fff1-49ae-ada1-8a933130cad6}`. Microsoft lists that
+  ID as Smart App Control in enforcing mode. Event 3077 is an enforced block;
+  3076 is audit only.
+- **It may come and go.** Reputation belongs to one exact file, so every
+  release starts with none. This is an inference, not something we have tested.
+- **What the player can do:** play without the patch, or turn the feature off
+  for the whole PC. There is no exception for a single file. Present it as
+  their choice, and say that older versions of Windows 11 cannot turn it back
+  on without a reset.
+- **What does not apply:** the vendor reports below. They are about antivirus
+  detections, and this is a signing policy.
+- **What fixes it:** signing the release with an RSA certificate from a
+  provider in Microsoft's trusted root programme. ECC and self-signed
+  certificates are not accepted.
+
+References:
+[policy IDs](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/inbox-appcontrol-policies),
+[event IDs](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations),
+[signing requirements](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control).
+
 ## Rules for code changes
 
 The report below makes claims an analyst can check in minutes. Each one has to

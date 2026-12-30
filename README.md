@@ -194,6 +194,46 @@ Windows may be running the game on the slower built-in one. To switch it:
 3. Open its options, choose **High performance**, and save.
 4. Restart the game.
 
+**Game doesn't start, and no error appears?** Try the game after each step:
+
+1. Open Task Manager → **Details**. If `Stronghold2.exe` is still listed, end it.
+2. Check that `d3d9.dll` is still in the game directory. If it is gone, your
+   antivirus may have removed it: look in **Windows Security → Virus & threat
+   protection → Protection history**, or in your own antivirus.
+3. If you downloaded the patch from its release page, right-click `d3d9.dll` →
+   **Properties**. If there is an **Unblock** box, tick it and click OK.
+4. On Windows 11, look in **Windows Security → App & browser control → Smart App
+   Control settings**. If it is **On**, Windows may be blocking the patch: see
+   [below](#smart-app-control).
+5. Right-click `Stronghold2.exe` → **Properties → Compatibility**. Untick
+   compatibility mode, **Disable fullscreen optimizations** and **Run this
+   program as an administrator**.
+6. Close overlay programs such as RivaTuner, MSI Afterburner or Discord.
+7. Move `d3d9.dll` out of the game directory. If the game still doesn't start,
+   the patch isn't the cause.
+
+If it only starts without the patch, please [report it](#reporting-bugs). Include
+your Windows version, graphics card and antivirus, and these from Event Viewer:
+
+- **Windows Logs → Application**: any error that mentions `Stronghold2.exe`.
+- **Applications and Services Logs → Microsoft → Windows → CodeIntegrity →
+  Operational**: any event 3077 or 3033 that mentions `d3d9.dll`. These mean
+  Windows blocked the file or did not accept its signature.
+
+<a id="smart-app-control"></a>
+**Blocked by Smart App Control?** This Windows 11 feature can block `d3d9.dll`
+because the patch is not signed with a paid certificate. The game then closes
+without a message. Windows has no way to allow just one file, so you can either:
+
+- leave it on and play without the patch, by taking `d3d9.dll` out of the game
+  directory, or
+- turn it off on the settings page above. This removes that protection from your
+  **whole PC**, not just this game. Your antivirus keeps running. Install all
+  Windows updates first: older versions of Windows 11 cannot turn it back on
+  without a reset.
+
+Leaving it on is a perfectly reasonable choice.
+
 ---
 
 ## Debug Logging
